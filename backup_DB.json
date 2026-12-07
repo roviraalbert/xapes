@@ -23516,24 +23516,26 @@
         ],
         "perfils": [
           {
-            "id": "a3dc9bb4-0d7c-4ace-98d3-350b62bf9fe1",
-            "bio": null,
-            "nom": "Albert",
-            "cognoms": "RC",
-            "es_admin": false,
-            "avatar_url": null,
-            "created_at": "2026-11-27T15:24:17.568772+00:00",
-            "nom_usuari": "albert_rc96"
-          },
-          {
             "id": "04435bd3-502c-4b1f-9cb1-6572d89ea14a",
             "bio": null,
             "nom": null,
             "cognoms": null,
             "es_admin": true,
+            "ubicacio": null,
             "avatar_url": null,
             "created_at": "2026-11-29T15:24:32.387336+00:00",
             "nom_usuari": "admin"
+          },
+          {
+            "id": "a3dc9bb4-0d7c-4ace-98d3-350b62bf9fe1",
+            "bio": null,
+            "nom": "Albert",
+            "cognoms": "RC",
+            "es_admin": false,
+            "ubicacio": "Catalunya",
+            "avatar_url": null,
+            "created_at": "2026-11-27T15:24:17.568772+00:00",
+            "nom_usuari": "albert_rc96"
           }
         ],
         "categories": [
@@ -23578,7 +23580,7 @@
             "ordre": 8
           }
         ],
-        "exportat_el": "2026-11-29T21:33:33.509812+00:00",
+        "exportat_el": "2026-12-07T16:17:54.190783+00:00",
         "usuari_xapes": [
           {
             "id": 977,
@@ -23645,21 +23647,35 @@
             "usuari_id": "a3dc9bb4-0d7c-4ace-98d3-350b62bf9fe1",
             "comentaris": null,
             "data_entrada": "2026-11-27T16:25:13.909073+00:00",
-            "actualitzat_el": "2026-11-27T18:46:49.287414+00:00",
+            "actualitzat_el": "2026-12-07T15:59:41.278678+00:00",
             "visible_public": true,
             "preu_adquisicio": null,
             "origen_adquisicio": null
           },
           {
             "id": 982,
-            "estat": "tinc",
+            "estat": null,
             "interes": null,
-            "unitats": 1,
+            "unitats": 0,
             "xapa_id": 22,
             "usuari_id": "a3dc9bb4-0d7c-4ace-98d3-350b62bf9fe1",
             "comentaris": null,
             "data_entrada": "2026-11-27T18:46:15.269846+00:00",
-            "actualitzat_el": "2026-11-27T18:46:15.269846+00:00",
+            "actualitzat_el": "2026-12-02T13:04:23.873206+00:00",
+            "visible_public": true,
+            "preu_adquisicio": null,
+            "origen_adquisicio": null
+          },
+          {
+            "id": 985,
+            "estat": null,
+            "interes": null,
+            "unitats": 0,
+            "xapa_id": 3,
+            "usuari_id": "04435bd3-502c-4b1f-9cb1-6572d89ea14a",
+            "comentaris": null,
+            "data_entrada": "2026-12-01T10:27:17.458085+00:00",
+            "actualitzat_el": "2026-12-01T10:27:20.176223+00:00",
             "visible_public": true,
             "preu_adquisicio": null,
             "origen_adquisicio": null

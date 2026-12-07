@@ -118,7 +118,7 @@ main{padding:0 1rem 2rem;max-width:1100px;margin:0 auto}
 .detall h2{margin-top:.5rem}
 .fila{display:flex;gap:2rem;flex-wrap:wrap;margin-top:.8rem}
 .fitxa-img{
-  width:160px;aspect-ratio:1;border-radius:50%;background:var(--border);
+  width:160px;aspect-ratio:1;border-radius:10px;background:var(--border);
   overflow:hidden;display:flex;align-items:center;justify-content:center;flex-shrink:0
 }
 .fitxa-img img{width:100%;height:100%;object-fit:cover}
@@ -201,10 +201,9 @@ textarea{
       <button data-v="cataleg" onclick="navega('cataleg')">Catàleg global</button>
       <button id="nav-meu" data-v="meu" onclick="navega('meu')" style="display:none">El meu catàleg</button>
       <button id="nav-perfil" data-v="perfil" onclick="navegaMeuPerfil()" style="display:none">El meu perfil</button>
-      <button id="nav-config" data-v="config" onclick="navega('config')" style="display:none">Configuració</button>
       <button id="nav-admin-nova" data-v="admin-nova" onclick="navega('admin-nova')" style="display:none">Afegir xapa</button>
       <button id="nav-admin-gestio" data-v="admin-gestio" onclick="navega('admin-gestio')" style="display:none">Gestionar xapes</button>
-      <span id="usuari-badge" style="font-size:.8rem;opacity:.9;margin-left:.3rem;display:none"></span>
+      <span id="usuari-badge" title="Configuració del perfil" style="font-size:.8rem;opacity:.9;margin-left:.3rem;display:none;cursor:pointer;text-decoration:underline" onclick="navega('config')"></span>
       <button id="sortir" onclick="sortir()" style="display:none">Tancar sessió</button>
       <button id="entrar-nav" onclick="mostrarLogin()">Iniciar sessió</button>
     </nav>
@@ -261,10 +260,11 @@ function accioAuthPrincipal(){
 }
 
 async function resoldreCorreu(identificador){
-  if (identificador.includes("@")) return identificador;
+  if (identificador.includes("@")) return { email: identificador, error: null };
   const { data, error } = await sb.rpc("email_per_nom_usuari", { nom: identificador });
-  if (error || !data) return null;
-  return data;
+  if (error) return { email: null, error: "Error cercant el nom d'usuari: " + error.message };
+  if (!data) return { email: null, error: "No existeix cap compte amb aquest nom d'usuari." };
+  return { email: data, error: null };
 }
 
 async function registrar(){
@@ -282,8 +282,8 @@ async function registrar(){
 async function entrar(){
   const identificador = document.getElementById("email").value.trim();
   const password = document.getElementById("pass").value;
-  const email = await resoldreCorreu(identificador);
-  if (!email) { msg("No s'ha trobat cap compte amb aquest correu o nom d'usuari."); return; }
+  const { email, error: errorResolucio } = await resoldreCorreu(identificador);
+  if (!email) { msg(errorResolucio); return; }
   const { error } = await sb.auth.signInWithPassword({ email, password });
   if (error) { msg(error.message); return; }
   await mostrarApp(true);
@@ -291,8 +291,8 @@ async function entrar(){
 
 async function enviarMagicLink(){
   const identificador = document.getElementById("email").value.trim();
-  const email = await resoldreCorreu(identificador);
-  if (!email) { msg("No s'ha trobat cap compte amb aquest correu o nom d'usuari."); return; }
+  const { email, error: errorResolucio } = await resoldreCorreu(identificador);
+  if (!email) { msg(errorResolucio); return; }
   const { error } = await sb.auth.signInWithOtp({
     email,
     options: { emailRedirectTo: window.location.origin + window.location.pathname }
@@ -302,17 +302,17 @@ async function enviarMagicLink(){
 
 async function enviarOtp(){
   const identificador = document.getElementById("email").value.trim();
-  const email = await resoldreCorreu(identificador);
-  if (!email) { msg("No s'ha trobat cap compte amb aquest correu o nom d'usuari."); return; }
+  const { email, error: errorResolucio } = await resoldreCorreu(identificador);
+  if (!email) { msg(errorResolucio); return; }
   const { error } = await sb.auth.signInWithOtp({ email });
   msg(error ? error.message : "Codi enviat al correu. Introdueix-lo a sota.");
 }
 
 async function verificarOtp(){
   const identificador = document.getElementById("email").value.trim();
-  const email = await resoldreCorreu(identificador);
+  const { email, error: errorResolucio } = await resoldreCorreu(identificador);
   const token = document.getElementById("codi-otp").value.trim();
-  if (!email) { msg("No s'ha trobat cap compte amb aquest correu o nom d'usuari."); return; }
+  if (!email) { msg(errorResolucio); return; }
   const { error } = await sb.auth.verifyOtp({ email, token, type: "email" });
   if (error) { msg(error.message); return; }
   await mostrarApp(true);
@@ -360,14 +360,13 @@ async function mostrarApp(){
   document.getElementById("sortir").style.display = usuariActual ? "inline-block" : "none";
   document.getElementById("nav-meu").style.display = usuariActual ? "inline-block" : "none";
   document.getElementById("nav-perfil").style.display = usuariActual ? "inline-block" : "none";
-  document.getElementById("nav-config").style.display = usuariActual ? "inline-block" : "none";
   document.getElementById("nav-admin-nova").style.display = esAdmin ? "inline-block" : "none";
   document.getElementById("nav-admin-gestio").style.display = esAdmin ? "inline-block" : "none";
   document.getElementById("entrar-nav").style.display = usuariActual ? "none" : "inline-block";
 
   const badge = document.getElementById("usuari-badge");
   if (usuariActual) {
-    badge.textContent = usuariActual.email;
+    badge.textContent = usuariActual.email + " ⚙️";
     badge.style.display = "inline";
   } else {
     badge.style.display = "none";
@@ -430,7 +429,7 @@ function navega(v){ location.hash = v; }
 
 async function carregarResum(){
   if (!usuariActual){ document.getElementById("resum").innerHTML = ""; return; }
-  const { data } = await sb.from("v_resum_usuari").select("*").maybeSingle();
+  const { data } = await sb.from("v_resum_usuari").select("*").eq("usuari_id", usuariActual.id).maybeSingle();
   const r = document.getElementById("resum");
   const estatActual = document.getElementById("filtre-estat").value;
   r.innerHTML = `
@@ -531,7 +530,7 @@ function fitxaXapa(x){
       <div class="codi">${x.codi}${x.num_variant > 1 ? " ·v" + x.num_variant : ""}</div>
       ${usuariActual ? `
       <div class="estats" onclick="event.stopPropagation()">
-        <button class="b-tinc ${x.estat==='tinc'?'on':''}" title="Tinc" onclick="marcarUnitats(${x.id}, x=>x.estat==='tinc'?0:1)"></button>
+        <button class="b-tinc ${(x.estat==='tinc'||x.estat==='repetida')?'on':''}" title="Tinc" onclick="marcarUnitats(${x.id}, x=>x.estat==='tinc'?0:1)"></button>
         <button class="b-rep ${x.estat==='repetida'?'on':''}" title="Repetida" onclick="marcarUnitats(${x.id}, x=>x.estat==='repetida'?1:2)"></button>
         <button class="b-busco ${x.estat==='busco'?'on':''}" title="Busco" onclick="marcarInteres(${x.id},'busco')"></button>
         <button class="b-no ${x.estat==='no_interessa'?'on':''}" title="No interessa" onclick="marcarInteres(${x.id},'no_interessa')"></button>
@@ -667,35 +666,57 @@ async function mostrarPerfil(usuariId, tipusActiu){
   const xapesRepetides = items.filter(x => (x.unitats || 0) >= 2 || x.estat === "repetida");
   const xapesBusco = items.filter(x => x.interes === "busco" || x.estat === "busco");
 
-  const llistes = {
-    tinc: xapesTinc,
-    repetides: xapesRepetides,
-    busco: xapesBusco
-  };
-  const titols = {
-    tinc: "Xapes que té",
-    repetides: "Xapes repetides",
-    busco: "Xapes que busca"
-  };
+  const llistes = { tinc: xapesTinc, repetides: xapesRepetides, busco: xapesBusco };
+  const titols = { tinc: "Xapes que té", repetides: "Xapes repetides", busco: "Xapes que busca" };
+
+  let encreuaments = null;
+  if (usuariActual && usuariActual.id !== usuariId){
+    encreuaments = await calcularEncreuaments(usuariId);
+    llistes.busco_rep_seva = encreuaments.buscoITeRepetida;
+    llistes.ell_busca_rep_meva = encreuaments.buscaITincRepetida;
+    llistes.em_falta_rep_seva = encreuaments.emFaltaITeRepetida;
+    llistes.li_falta_rep_meva = encreuaments.liFaltaITincRepetida;
+    titols.busco_rep_seva = "Jo la busco i ell/a la té repetida";
+    titols.ell_busca_rep_meva = "Ell/a la busca i jo la tinc repetida";
+    titols.em_falta_rep_seva = "Em falta i ell/a la té repetida";
+    titols.li_falta_rep_meva = "Li falta i jo la tinc repetida";
+  }
 
   const seleccionada = llistes[tipusActiu] ? tipusActiu : "tinc";
   const llistaActual = llistes[seleccionada];
+  const dataRegistre = perfil?.created_at ? new Date(perfil.created_at).toLocaleDateString("ca-ES") : "—";
 
   main.innerHTML = `
     <div class="detall">
       <button class="chip" onclick="history.back()">&larr; Tornar</button>
-      <h2>${perfil?.nom_usuari || "Usuari"}</h2>
-      <div class="perfil-stats">
-        <a class="stat-link ${seleccionada==='tinc'?'actiu':''}" href="#usuari-${usuariId}/tinc">
-          Xapes que té: <strong>${xapesTinc.length}</strong>
-        </a>
-        <a class="stat-link ${seleccionada==='repetides'?'actiu':''}" href="#usuari-${usuariId}/repetides">
-          Repetides: <strong>${xapesRepetides.length}</strong>
-        </a>
-        <a class="stat-link ${seleccionada==='busco'?'actiu':''}" href="#usuari-${usuariId}/busco">
-          Busco: <strong>${xapesBusco.length}</strong>
-        </a>
+      <div class="fila">
+        <div class="fitxa-img">${perfil?.avatar_url ? `<img referrerpolicy="no-referrer" src="${perfil.avatar_url}" alt="${perfil.nom_usuari || ""}" onerror="this.remove()">` : (perfil?.nom_usuari || "?")}</div>
+        <div style="flex:1;min-width:220px">
+          <h2>${perfil?.nom_usuari || "Usuari"}</h2>
+          <dl class="camps">
+            <dt>Nom</dt><dd>${[perfil?.nom, perfil?.cognoms].filter(Boolean).join(" ") || "—"}</dd>
+            <dt>Ubicació</dt><dd>${perfil?.ubicacio || "—"}</dd>
+            <dt>Membre des de</dt><dd>${dataRegistre}</dd>
+            <dt>Biografia</dt><dd>${perfil?.bio || "—"}</dd>
+          </dl>
+        </div>
       </div>
+
+      <div class="perfil-stats">
+        <a class="stat-link ${seleccionada==='tinc'?'actiu':''}" href="#usuari-${usuariId}/tinc">Xapes que té: <strong>${xapesTinc.length}</strong></a>
+        <a class="stat-link ${seleccionada==='repetides'?'actiu':''}" href="#usuari-${usuariId}/repetides">Repetides: <strong>${xapesRepetides.length}</strong></a>
+        <a class="stat-link ${seleccionada==='busco'?'actiu':''}" href="#usuari-${usuariId}/busco">Busca: <strong>${xapesBusco.length}</strong></a>
+      </div>
+
+      ${encreuaments ? `
+      <h3>Possibles intercanvis amb tu</h3>
+      <div class="perfil-stats">
+        <a class="stat-link ${seleccionada==='busco_rep_seva'?'actiu':''}" href="#usuari-${usuariId}/busco_rep_seva">Jo la busco i té repetida: <strong>${encreuaments.buscoITeRepetida.length}</strong></a>
+        <a class="stat-link ${seleccionada==='ell_busca_rep_meva'?'actiu':''}" href="#usuari-${usuariId}/ell_busca_rep_meva">La busca i tinc repetida: <strong>${encreuaments.buscaITincRepetida.length}</strong></a>
+        <a class="stat-link ${seleccionada==='em_falta_rep_seva'?'actiu':''}" href="#usuari-${usuariId}/em_falta_rep_seva">Em falta i té repetida: <strong>${encreuaments.emFaltaITeRepetida.length}</strong></a>
+        <a class="stat-link ${seleccionada==='li_falta_rep_meva'?'actiu':''}" href="#usuari-${usuariId}/li_falta_rep_meva">Li falta i tinc repetida: <strong>${encreuaments.liFaltaITincRepetida.length}</strong></a>
+      </div>` : ""}
+
       <h3>${titols[seleccionada]} (${llistaActual.length})</h3>
       <div class="grid">
         ${llistaActual.map(x => `
@@ -705,6 +726,39 @@ async function mostrarPerfil(usuariId, tipusActiu){
           </div>`).join("") || '<p class="buit">No hi ha xapes en aquesta secció.</p>'}
       </div>
     </div>`;
+}
+
+async function calcularEncreuaments(targetId){
+  const [{ data: meus }, { data: dEll }] = await Promise.all([
+    sb.from("usuari_xapes").select("xapa_id,estat").eq("usuari_id", usuariActual.id),
+    sb.from("v_usuaris_per_xapa").select("xapa_id,estat").eq("usuari_id", targetId)
+  ]);
+  const meuMap = new Map((meus || []).map(r => [r.xapa_id, r.estat]));
+  const ellMap = new Map((dEll || []).map(r => [r.xapa_id, r.estat]));
+  const te = (m, id) => m.get(id) === "tinc" || m.get(id) === "repetida";
+  const rep = (m, id) => m.get(id) === "repetida";
+  const busca = (m, id) => m.get(id) === "busco";
+  const tots = new Set([...meuMap.keys(), ...ellMap.keys()]);
+
+  const idsBuscoRep = [...tots].filter(id => busca(meuMap, id) && rep(ellMap, id));
+  const idsBuscaRepMeva = [...tots].filter(id => busca(ellMap, id) && rep(meuMap, id));
+  const idsEmFaltaRep = [...tots].filter(id => !te(meuMap, id) && rep(ellMap, id));
+  const idsLiFaltaRep = [...tots].filter(id => !te(ellMap, id) && rep(meuMap, id));
+
+  const totsIds = [...new Set([...idsBuscoRep, ...idsBuscaRepMeva, ...idsEmFaltaRep, ...idsLiFaltaRep])];
+  const { data: infoXapes } = totsIds.length
+    ? await sb.from("v_cataleg_usuari").select("id,codi,marca,imatge_url").in("id", totsIds)
+    : { data: [] };
+  const infoMap = new Map((infoXapes || []).map(x => [x.id, x]));
+  const aGraella = ids => ids.map(id => infoMap.get(id)).filter(Boolean)
+    .map(x => ({ xapa_id: x.id, codi: x.codi, marca: x.marca, imatge_url: x.imatge_url }));
+
+  return {
+    buscoITeRepetida: aGraella(idsBuscoRep),
+    buscaITincRepetida: aGraella(idsBuscaRepMeva),
+    emFaltaITeRepetida: aGraella(idsEmFaltaRep),
+    liFaltaITincRepetida: aGraella(idsLiFaltaRep)
+  };
 }
 
 async function cercarUsuaris(){
@@ -731,6 +785,8 @@ async function mostrarConfiguracio(){
       <input id="cfg-nom" value="${p?.nom || ""}" placeholder="Nom">
       <label style="font-size:.85rem;color:var(--muted)">Cognoms</label>
       <input id="cfg-cognoms" value="${p?.cognoms || ""}" placeholder="Cognoms">
+      <label style="font-size:.85rem;color:var(--muted)">Ubicació</label>
+      <input id="cfg-ubicacio" value="${p?.ubicacio || ""}" placeholder="Ciutat, país...">
       <label style="font-size:.85rem;color:var(--muted)">URL imatge de perfil</label>
       <input id="cfg-avatar" value="${p?.avatar_url || ""}" placeholder="https://...">
       <label style="font-size:.85rem;color:var(--muted)">Biografia</label>
@@ -745,7 +801,8 @@ async function desarConfiguracio(){
     nom: document.getElementById("cfg-nom").value.trim() || null,
     cognoms: document.getElementById("cfg-cognoms").value.trim() || null,
     avatar_url: document.getElementById("cfg-avatar").value.trim() || null,
-    bio: document.getElementById("cfg-bio").value.trim() || null
+    bio: document.getElementById("cfg-bio").value.trim() || null,
+    ubicacio: document.getElementById("cfg-ubicacio").value.trim() || null
   };
   const { error } = await sb.from("perfils").update(canvis).eq("id", usuariActual.id);
   document.getElementById("config-msg").textContent = error ? error.message : "Canvis desats.";
@@ -758,17 +815,18 @@ async function mostrarAdminNovaXapa(){
   main.innerHTML = `
     <div class="detall">
       <h2>Afegir xapa nova</h2>
+      <p style="font-size:.8rem;color:var(--muted)">Els camps amb * són obligatoris.</p>
       <p id="admin-msg" style="color:var(--accent)"></p>
-      <label style="font-size:.85rem;color:var(--muted)">Tipus / categoria</label>
+      <label style="font-size:.85rem;color:var(--muted)">Tipus / categoria *</label>
       <select id="n-categoria">${(cats||[]).map(c=>`<option value="${c.id}">${c.nom}</option>`).join("")}</select>
-      <label style="font-size:.85rem;color:var(--muted)">Marca existent</label>
+      <label style="font-size:.85rem;color:var(--muted)">Marca existent *</label>
       <select id="n-marca-existent">
         <option value="">— Crear una marca nova —</option>
         ${(marques||[]).map(m=>`<option value="${m.id}">${m.nom}</option>`).join("")}
       </select>
-      <label style="font-size:.85rem;color:var(--muted)">Nom de la marca nova (si cal)</label>
+      <label style="font-size:.85rem;color:var(--muted)">Nom de la marca nova * (si has triat "Crear una marca nova")</label>
       <input id="n-marca-nova" placeholder="Nom de la marca">
-      <label style="font-size:.85rem;color:var(--muted)">Codi</label>
+      <label style="font-size:.85rem;color:var(--muted)">Codi *</label>
       <input id="n-codi" placeholder="Codi de catàleg">
       <label style="font-size:.85rem;color:var(--muted)">Nom d'edició (opcional)</label>
       <input id="n-edicio" placeholder="Nom propi de la xapa">
