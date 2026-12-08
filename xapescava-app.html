@@ -42,12 +42,6 @@ nav button.actiu{background:#fff;color:var(--accent)}
   width:100%;padding:.6rem;margin:.35rem 0;border-radius:6px;
   border:1px solid var(--border);background:var(--bg);color:var(--text)
 }
-.auth-tabs{display:flex;gap:.4rem;margin-bottom:.8rem}
-.auth-tab{
-  flex:1;padding:.45rem;border-radius:6px;border:1px solid var(--border);
-  background:var(--bg);color:var(--text);cursor:pointer;font-size:.85rem
-}
-.auth-tab.actiu{background:var(--accent);color:#fff;border-color:var(--accent)}
 .btn-primari{
   width:100%;padding:.65rem;margin-top:.4rem;border:none;border-radius:6px;
   background:var(--accent);color:#fff;cursor:pointer;font-weight:600
@@ -55,11 +49,6 @@ nav button.actiu{background:#fff;color:var(--accent)}
 .btn-secundari{
   width:100%;padding:.6rem;margin-top:.4rem;border-radius:6px;
   background:transparent;color:var(--accent);border:1px solid var(--accent);cursor:pointer
-}
-.oauth-grid{display:grid;grid-template-columns:1fr 1fr;gap:.4rem;margin-top:.6rem}
-.btn-oauth{
-  padding:.55rem;border-radius:6px;border:1px solid var(--border);
-  background:var(--bg);color:var(--text);cursor:pointer;font-size:.85rem
 }
 #msg{color:var(--accent);font-size:.9rem;min-height:1.2em;margin:.4rem 0}
 .barra{
@@ -116,7 +105,7 @@ main{padding:0 1rem 2rem;max-width:1100px;margin:0 auto}
   padding:1.2rem;margin-top:1rem
 }
 .detall h2{margin-top:.5rem}
-.fila{display:flex;gap:2rem;flex-wrap:wrap;margin-top:.8rem}
+.fila{display:flex;gap:2rem;flex-wrap:wrap;margin-top:.8rem;align-items:flex-start}
 .fitxa-img{
   width:160px;aspect-ratio:1;border-radius:10px;background:var(--border);
   overflow:hidden;display:flex;align-items:center;justify-content:center;flex-shrink:0
@@ -163,32 +152,18 @@ textarea{
 <body>
 
 <div id="auth-box" style="display:none">
-  <h2>Xapes de Cava</h2>
-  <div class="auth-tabs">
-    <button id="tab-pass" class="auth-tab actiu" onclick="canviaModeAuth('pass')">Contrasenya</button>
-    <button id="tab-magic" class="auth-tab" onclick="canviaModeAuth('magic')">Enllaç màgic</button>
-    <button id="tab-otp" class="auth-tab" onclick="canviaModeAuth('otp')">Codi OTP</button>
-  </div>
+  <h2 id="auth-titol">Entrar</h2>
   <p id="msg"></p>
-  <input id="email" type="text" placeholder="Correu o nom d'usuari" onkeydown="if(event.key==='Enter')accioAuthPrincipal()">
-  <div id="bloc-pass">
-    <input id="pass" type="password" placeholder="Contrasenya" onkeydown="if(event.key==='Enter')entrar()">
-    <button class="btn-primari" onclick="entrar()">Entrar</button>
-    <input id="nom-usuari-nou" type="text" placeholder="Tria un nom d'usuari (per crear compte)">
-    <button class="btn-secundari" onclick="registrar()">Crear compte</button>
+  <input id="email" type="text" placeholder="Correu o nom d'usuari" onkeydown="if(event.key==='Enter')document.getElementById('btn-auth-principal').click()">
+  <div style="position:relative">
+    <input id="pass" type="password" placeholder="Contrasenya" style="padding-right:3.2rem" onkeydown="if(event.key==='Enter')document.getElementById('btn-auth-principal').click()">
+    <button type="button" onclick="toggleMostrarPass()" style="position:absolute;right:.4rem;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--muted);font-size:.8rem">👁️</button>
   </div>
-  <div id="bloc-magic" style="display:none">
-    <button class="btn-primari" onclick="enviarMagicLink()">Enviar enllaç màgic al correu</button>
-  </div>
-  <div id="bloc-otp" style="display:none">
-    <button class="btn-secundari" onclick="enviarOtp()">Enviar codi de 6 dígits</button>
-    <input id="codi-otp" type="text" inputmode="numeric" maxlength="8" placeholder="Introdueix el codi rebut" onkeydown="if(event.key==='Enter')verificarOtp()">
-    <button class="btn-primari" onclick="verificarOtp()">Verificar codi</button>
-  </div>
-  <div class="oauth-grid">
-    <button class="btn-oauth" onclick="entrarOAuth('google')">Continuar amb Google</button>
-    <button class="btn-oauth" onclick="entrarOAuth('github')">Continuar amb GitHub</button>
-  </div>
+  <input id="nom-usuari-nou" type="text" placeholder="Tria un nom d'usuari" style="display:none">
+  <button class="btn-primari" id="btn-auth-principal" onclick="entrar()">Entrar</button>
+  <p style="font-size:.85rem;text-align:center;margin-top:.8rem">
+    <a href="#" id="link-canvia-mode" onclick="event.preventDefault();canviaModeRegistre()">Encara no tens compte? Crea'n un</a>
+  </p>
   <p style="font-size:.8rem;color:var(--muted);margin-top:.8rem">
     <a href="#cataleg" onclick="event.preventDefault();tancarLogin()">← Tornar al catàleg sense sessió</a>
   </p>
@@ -198,19 +173,27 @@ textarea{
   <header>
     <h1 onclick="navega('cataleg')">🍾 Xapes de Cava</h1>
     <nav>
-      <button data-v="cataleg" onclick="navega('cataleg')">Catàleg global</button>
-      <button id="nav-meu" data-v="meu" onclick="navega('meu')" style="display:none">El meu catàleg</button>
-      <button id="nav-perfil" data-v="perfil" onclick="navegaMeuPerfil()" style="display:none">El meu perfil</button>
+      <button data-v="cataleg" onclick="navega('cataleg')">Explorar</button>
+      <button id="nav-meu" data-v="meu" onclick="navega('meu')" style="display:none">La meva col·lecció</button>
+      <button id="nav-estadistiques" data-v="estadistiques" onclick="navega('estadistiques')">Estadístiques</button>
       <button id="nav-admin-nova" data-v="admin-nova" onclick="navega('admin-nova')" style="display:none">Afegir xapa</button>
       <button id="nav-admin-gestio" data-v="admin-gestio" onclick="navega('admin-gestio')" style="display:none">Gestionar xapes</button>
-      <span id="usuari-badge" title="Configuració del perfil" style="font-size:.8rem;opacity:.9;margin-left:.3rem;display:none;cursor:pointer;text-decoration:underline" onclick="navega('config')"></span>
-      <button id="sortir" onclick="sortir()" style="display:none">Tancar sessió</button>
       <button id="entrar-nav" onclick="mostrarLogin()">Iniciar sessió</button>
+      <div id="menu-usuari" style="position:relative;display:none">
+        <button id="usuari-badge-btn" onclick="toggleMenuUsuari()" style="background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.5);color:#fff;padding:.3rem .8rem;border-radius:16px;cursor:pointer;font-size:.85rem">
+          <span id="usuari-badge"></span> ▾
+        </button>
+        <div id="menu-usuari-desplegable" style="display:none;position:absolute;right:0;top:120%;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.15);min-width:190px;z-index:30;overflow:hidden">
+          <a href="#" onclick="event.preventDefault();toggleMenuUsuari();navegaMeuPerfil()" style="display:block;padding:.6rem .9rem;text-decoration:none;color:var(--text)">👤 El meu perfil</a>
+          <a href="#" onclick="event.preventDefault();toggleMenuUsuari();navega('config')" style="display:block;padding:.6rem .9rem;text-decoration:none;color:var(--text)">⚙️ Configuració</a>
+          <a href="#" onclick="event.preventDefault();toggleMenuUsuari();sortir()" style="display:block;padding:.6rem .9rem;text-decoration:none;color:var(--text);border-top:1px solid var(--border)">↪ Sortir</a>
+        </div>
+      </div>
     </nav>
   </header>
 
   <div class="barra">
-    <input id="cerca" placeholder="Cerca per codi, marca o edició..." oninput="reiniciarLlista()">
+    <input id="cerca" type="search" placeholder="Cerca per codi, marca o edició..." oninput="reiniciarLlista()">
     <select id="filtre-categoria" onchange="reiniciarLlista()"><option value="">Totes les categories</option></select>
     <select id="filtre-marca" onchange="reiniciarLlista()"><option value="">Totes les marques</option></select>
     <select id="filtre-estat" onchange="reiniciarLlista()" style="display:none">
@@ -219,7 +202,7 @@ textarea{
       <option value="repetida">Repetides</option>
       <option value="busco">Busco</option>
     </select>
-    <input id="cerca-usuari" placeholder="Cerca un usuari..." oninput="cercarUsuaris()" style="max-width:160px">
+    <input id="cerca-usuari" type="search" placeholder="Cerca un usuari..." oninput="cercarUsuaris()" style="max-width:160px">
     <div id="resultats-usuari" style="position:relative"></div>
   </div>
 
@@ -238,25 +221,26 @@ let dadesFiltrades = [];
 let mostrats = 0;
 let usuariActual = null;
 let esAdmin = false;
-let modeAuth = "pass";
+let modeRegistre = false;
 let observerScroll = null;
 
 function msg(t){ document.getElementById("msg").textContent = t; }
 
-function canviaModeAuth(mode){
-  modeAuth = mode;
-  msg("");
-  document.querySelectorAll(".auth-tab").forEach(b => b.classList.remove("actiu"));
-  document.getElementById("tab-" + mode).classList.add("actiu");
-  document.getElementById("bloc-pass").style.display = mode === "pass" ? "block" : "none";
-  document.getElementById("bloc-magic").style.display = mode === "magic" ? "block" : "none";
-  document.getElementById("bloc-otp").style.display = mode === "otp" ? "block" : "none";
+function toggleMostrarPass(){
+  const p = document.getElementById("pass");
+  p.type = p.type === "password" ? "text" : "password";
 }
 
-function accioAuthPrincipal(){
-  if (modeAuth === "pass") entrar();
-  else if (modeAuth === "magic") enviarMagicLink();
-  else if (modeAuth === "otp") enviarOtp();
+function canviaModeRegistre(){
+  modeRegistre = !modeRegistre;
+  msg("");
+  document.getElementById("auth-titol").textContent = modeRegistre ? "Crear compte" : "Entrar";
+  document.getElementById("nom-usuari-nou").style.display = modeRegistre ? "block" : "none";
+  document.getElementById("btn-auth-principal").textContent = modeRegistre ? "Crear compte" : "Entrar";
+  document.getElementById("btn-auth-principal").onclick = modeRegistre ? registrar : entrar;
+  document.getElementById("link-canvia-mode").textContent = modeRegistre
+    ? "Ja tens compte? Entra"
+    : "Encara no tens compte? Crea'n un";
 }
 
 async function resoldreCorreu(identificador){
@@ -289,45 +273,14 @@ async function entrar(){
   await mostrarApp(true);
 }
 
-async function enviarMagicLink(){
-  const identificador = document.getElementById("email").value.trim();
-  const { email, error: errorResolucio } = await resoldreCorreu(identificador);
-  if (!email) { msg(errorResolucio); return; }
-  const { error } = await sb.auth.signInWithOtp({
-    email,
-    options: { emailRedirectTo: window.location.origin + window.location.pathname }
-  });
-  msg(error ? error.message : "T'hem enviat un enllaç d'accés al correu.");
-}
-
-async function enviarOtp(){
-  const identificador = document.getElementById("email").value.trim();
-  const { email, error: errorResolucio } = await resoldreCorreu(identificador);
-  if (!email) { msg(errorResolucio); return; }
-  const { error } = await sb.auth.signInWithOtp({ email });
-  msg(error ? error.message : "Codi enviat al correu. Introdueix-lo a sota.");
-}
-
-async function verificarOtp(){
-  const identificador = document.getElementById("email").value.trim();
-  const { email, error: errorResolucio } = await resoldreCorreu(identificador);
-  const token = document.getElementById("codi-otp").value.trim();
-  if (!email) { msg(errorResolucio); return; }
-  const { error } = await sb.auth.verifyOtp({ email, token, type: "email" });
-  if (error) { msg(error.message); return; }
-  await mostrarApp(true);
-}
-
-async function entrarOAuth(provider){
-  const { error } = await sb.auth.signInWithOAuth({
-    provider,
-    options: { redirectTo: window.location.origin + window.location.pathname }
-  });
-  if (error) msg(error.message);
-}
-
 function mostrarLogin(){
   msg("");
+  modeRegistre = false;
+  document.getElementById("auth-titol").textContent = "Entrar";
+  document.getElementById("nom-usuari-nou").style.display = "none";
+  document.getElementById("btn-auth-principal").textContent = "Entrar";
+  document.getElementById("btn-auth-principal").onclick = entrar;
+  document.getElementById("link-canvia-mode").textContent = "Encara no tens compte? Crea'n un";
   document.getElementById("app").style.display = "none";
   document.getElementById("auth-box").style.display = "block";
   document.getElementById("email").focus();
@@ -351,31 +304,34 @@ async function mostrarApp(){
   const { data: { session } } = await sb.auth.getSession();
   usuariActual = session?.user || null;
   esAdmin = false;
+  let nomMostrat = usuariActual?.email || "";
   if (usuariActual){
-    const { data: perfil } = await sb.from("perfils").select("es_admin").eq("id", usuariActual.id).maybeSingle();
+    const { data: perfil } = await sb.from("perfils").select("es_admin,nom_usuari").eq("id", usuariActual.id).maybeSingle();
     esAdmin = !!perfil?.es_admin;
+    nomMostrat = perfil?.nom_usuari || usuariActual.email;
   }
   document.getElementById("auth-box").style.display = "none";
   document.getElementById("app").style.display = "block";
-  document.getElementById("sortir").style.display = usuariActual ? "inline-block" : "none";
   document.getElementById("nav-meu").style.display = usuariActual ? "inline-block" : "none";
-  document.getElementById("nav-perfil").style.display = usuariActual ? "inline-block" : "none";
   document.getElementById("nav-admin-nova").style.display = esAdmin ? "inline-block" : "none";
   document.getElementById("nav-admin-gestio").style.display = esAdmin ? "inline-block" : "none";
   document.getElementById("entrar-nav").style.display = usuariActual ? "none" : "inline-block";
-
-  const badge = document.getElementById("usuari-badge");
-  if (usuariActual) {
-    badge.textContent = usuariActual.email + " ⚙️";
-    badge.style.display = "inline";
-  } else {
-    badge.style.display = "none";
-  }
+  document.getElementById("menu-usuari").style.display = usuariActual ? "inline-block" : "none";
+  document.getElementById("usuari-badge").textContent = nomMostrat;
 
   await carregarFiltres();
   if (!location.hash) location.hash = "cataleg";
   enrutar();
 }
+
+function toggleMenuUsuari(){
+  const d = document.getElementById("menu-usuari-desplegable");
+  d.style.display = d.style.display === "block" ? "none" : "block";
+}
+document.addEventListener("click", (e) => {
+  const cont = document.getElementById("menu-usuari");
+  if (cont && !cont.contains(e.target)) document.getElementById("menu-usuari-desplegable").style.display = "none";
+});
 
 function navegaMeuPerfil(){
   if (!usuariActual) { mostrarLogin(); return; }
@@ -411,7 +367,7 @@ function enrutar(){
 
   const esCatalegOLlista = h === "cataleg" || h === "meu";
   document.querySelector(".barra").style.display = esCatalegOLlista ? "flex" : "none";
-  document.getElementById("resum").style.display = esCatalegOLlista ? "flex" : "none";
+  document.getElementById("resum").style.display = h === "meu" ? "flex" : "none";
   document.getElementById("filtre-estat").style.display = h === "meu" ? "inline-block" : "none";
 
   if (h.startsWith("xapa-")) return mostrarFitxaXapa(h.replace("xapa-", ""));
@@ -419,6 +375,7 @@ function enrutar(){
     const parts = h.replace("usuari-", "").split("/");
     return mostrarPerfil(parts[0], parts[1] || "tinc");
   }
+  if (h === "estadistiques") return mostrarEstadistiques();
   if (h === "config") { if (!usuariActual) return mostrarLogin(); return mostrarConfiguracio(); }
   if (h === "admin-nova") { if (!esAdmin) { location.hash = "cataleg"; return; } return mostrarAdminNovaXapa(); }
   if (h === "admin-gestio") { if (!esAdmin) { location.hash = "cataleg"; return; } return mostrarAdminGestio(); }
@@ -456,7 +413,8 @@ async function carregarCataleg(nomesMeu){
     return;
   }
   dades = data || [];
-  await carregarResum();
+  if (nomesMeu) await carregarResum();
+  else document.getElementById("resum").innerHTML = "";
   reiniciarLlista();
 }
 
@@ -655,7 +613,7 @@ async function mostrarPerfil(usuariId, tipusActiu){
   main.innerHTML = '<p class="buit">Carregant perfil...</p>';
 
   const { data: perfil } = await sb.from("perfils").select("*").eq("id", usuariId).maybeSingle();
-  const { data: coleccio, error } = await sb.from("v_cataleg_de_usuari").select("*").eq("usuari_id", usuariId);
+  const { data: coleccio, error } = await sb.from("v_cataleg_de_usuari").select("*").eq("usuari_id", usuariId).order("marca");
   if (error){
     main.innerHTML = `<p class="buit">Error: ${error.message}</p>`;
     return;
@@ -962,6 +920,27 @@ async function desarEdicioXapa(id){
     notes: document.getElementById("e-notes").value.trim() || null
   }).eq("id", id);
   document.getElementById("admin-edit-msg").textContent = error ? error.message : "Canvis desats.";
+}
+
+async function mostrarEstadistiques(){
+  const main = document.getElementById("main");
+  main.innerHTML = '<p class="buit">Carregant estadístiques...</p>';
+  const [{ count: nXapes }, { count: nMarques }, { count: nUsuaris }, { count: nTinc }] = await Promise.all([
+    sb.from("xapes").select("*", { count: "exact", head: true }),
+    sb.from("marques").select("*", { count: "exact", head: true }),
+    sb.from("perfils").select("*", { count: "exact", head: true }),
+    sb.from("usuari_xapes").select("*", { count: "exact", head: true }).in("estat", ["tinc", "repetida"])
+  ]);
+  main.innerHTML = `
+    <div class="detall">
+      <h2>Estadístiques</h2>
+      <div class="perfil-stats">
+        <div class="stat-link">Xapes al catàleg: <strong>${nXapes ?? 0}</strong></div>
+        <div class="stat-link">Marques: <strong>${nMarques ?? 0}</strong></div>
+        <div class="stat-link">Usuaris registrats: <strong>${nUsuaris ?? 0}</strong></div>
+        <div class="stat-link">Xapes marcades com a "tinc" (entre tothom): <strong>${nTinc ?? 0}</strong></div>
+      </div>
+    </div>`;
 }
 
 sb.auth.getSession().then(({ data: { session } }) => mostrarApp(!!session));
