@@ -1,0 +1,96 @@
+/**
+ * ============================================================================
+ * SCRIPT: Creuar una llista concreta de codis amb la pàgina (consola navegador)
+ * QUÈ FA: Agafa la llista de codis que enganxis a 'codisRaw', busca la seva
+ *         imatge corresponent al DOM actual i descarrega 'actualitzar_xapes.sql'
+ *         amb les sentències UPDATE per a public.xapes.
+ * QUAN FER-LO SERVIR: Quan només vulguis actualitzar una selecció concreta de
+ *                    codis (i no totes les plaques de la pantalla).
+ * ON EDITAR: Enganxa els teus codis dins de la variable `codisRaw` (línia 15).
+ * ============================================================================
+ */
+(() => {
+  // 1. ENGANXA AQUÍ LA TEVA LLISTA DE CODIS COMPLETS (separats per comes, salts de línia o espais)
+  const codisRaw = `
+    ECNQ003516
+    ECNQ000414
+    ECNQ000407
+  `;
+
+  // Processa i normalitza la llista d'entrada
+  const codisEntrada = codisRaw
+    .split(/[\s,;]+/)
+    .map(c => c.trim().toUpperCase())
+    .filter(Boolean);
+
+  if (codisEntrada.length === 0) {
+    console.warn('⚠️ Afegeix primer els teus codis dins de la variable "codisRaw"!');
+    return;
+  }
+
+  // 2. Extreu totes les plaques visibles al DOM indexades per la seva ID de 6 xifres
+  const mapaPlaques = new Map();
+  document.querySelectorAll('img[src*="/plk/"]').forEach(img => {
+    const idRaw = img.dataset.id || img.closest('[data-id]')?.dataset.id || '';
+    if (!idRaw) return;
+    const id6 = String(idRaw).padStart(6, '0');
+    mapaPlaques.set(id6, img.src);
+  });
+
+  console.log(`📦 Plaques detectades a la pàgina: ${mapaPlaques.size}`);
+
+  // 3. Creua els codis d'entrada i genera les sentències SQL UPDATE
+  const sentencies = [];
+  const noTrobats = [];
+  const senseFormat = [];
+
+  const escapeSql = (str) => String(str).replace(/'/g, "''");
+
+  for (const codi of codisEntrada) {
+    const match = codi.match(/^([A-Z]+)(\d+)$/);
+    if (!match) {
+      senseFormat.push(codi);
+      continue;
+    }
+
+    const prefix = match[1];
+    const num6 = match[2].padStart(6, '0');
+    const codiNormalitzat = `${prefix}${num6}`;
+    const imgUrl = mapaPlaques.get(num6);
+
+    if (!imgUrl) {
+      noTrobats.push(codiNormalitzat);
+      continue;
+    }
+
+    const urlExterna = `https://www.xapes.net/ca//xapa/${num6}`;
+
+    sentencies.push(
+`UPDATE public.xapes
+SET
+  imatge_url = '${escapeSql(imgUrl)}',
+  url_externa = '${escapeSql(urlExterna)}',
+  updated_at = NOW()
+WHERE codi = '${escapeSql(codiNormalitzat)}';`
+    );
+  }
+
+  // 4. Descarrega el fitxer .sql automàticament
+  const contingutSql = sentencies.join('\n\n') + '\n';
+  const blob = new Blob([contingutSql], { type: 'application/sql;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'actualitzar_xapes.sql';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+
+  // 5. Resum per consola
+  console.log(`✅ Generades ${sentencies.length} sentències SQL (fitxer actualitzar_xapes.sql descarregat).`);
+  if (noTrobats.length > 0) {
+    console.warn(`❌ Codis no trobats a l'HTML (${noTrobats.length}):`, noTrobats);
+  }
+  if (senseFormat.length > 0) {
+    console.warn(`⚠️ Codis amb format no reconegut (${senseFormat.length}):`, senseFormat);
+  }
+})();

@@ -1,0 +1,138 @@
+/**
+ * ============================================================================
+ * SCRIPT: Extreure totes les xapes visibles de la pàgina (consola del navegador)
+ * QUÈ FA: Detecta automàticament el prefix de la marca/pàgina, recorre totes
+ *         les imatges (/plk/) visibles al DOM i descarrega un fitxer
+ *         'actualitzar_totes_xapes.sql' amb els UPDATE per a public.xapes.
+ * QUAN FER-LO SERVIR: Quan vulguis actualitzar de cop totes les plaques que es
+ *                    mostren en una pàgina de xapes.net sense escriure els codis.
+ * ============================================================================
+ */
+(() => {
+  const escapeSql = (str) => String(str).replace(/'/g, "''");
+
+  // Helper per extreure { prefix, num6, codiComplet } d'un text o atribut
+  const parseCodi = (raw) => {
+    if (!raw) return null;
+    const net = String(raw).toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const m = net.match(/^([A-Z]{2,8})(\d{1,8})$/);
+    if (!m) return null;
+    const prefix = m[1];
+    const num6 = m[2].padStart(6, '0');
+    return { prefix, num6, codiComplet: `${prefix}${num6}` };
+  };
+
+  // 1. Detecta el prefix dominant a partir de tot el text visible i la URL de la pàgina
+  const comptadorPrefixos = new Map();
+  const sumarPrefix = (prefix, pes = 1) => {
+    if (!prefix) return;
+    comptadorPrefixos.set(prefix, (comptadorPrefixos.get(prefix) || 0) + pes);
+  };
+
+  const textGlobal = document.body?.innerText || '';
+  const matchesGlobals = textGlobal.matchAll(/\b([A-Za-z]{2,8})\s*[-_]?\s*(\d{4,6})\b/g);
+  for (const m of matchesGlobals) {
+    sumarPrefix(m[1].toUpperCase(), 2);
+  }
+
+  const matchesUrl = window.location.pathname.matchAll(/\b([a-z]{2,8})\b/gi);
+  for (const m of matchesUrl) {
+    const p = m[1].toUpperCase();
+    if (!['WWW', 'XAPES', 'NET', 'CAT', 'COM', 'XAPA', 'PLK', 'IMG', 'STATIC'].includes(p)) {
+      sumarPrefix(p, 1);
+    }
+  }
+
+  const prefixMesFrequent =
+    [...comptadorPrefixos.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || '';
+
+  // 2. Extreu totes les xapes visibles al DOM (evita duplicats)
+  const xapesTrobades = new Map();
+
+  document.querySelectorAll('img[src*="/plk/"]').forEach((img) => {
+    const contenidor =
+      img.closest('[data-id], [data-codi], [class*="xapa"], [class*="card"], [class*="item"], li, article') ||
+      img.parentElement;
+
+    const possiblesCodis = [
+      contenidor?.dataset?.codi,
+      img.dataset.codi,
+      img.alt,
+      img.title,
+      ...(contenidor?.innerText?.match(/\b[A-Za-z]{2,8}\s*[-_]?\s*\d{1,6}\b/g) || []),
+    ];
+
+    let parsedCodi = null;
+    for (const candidat of possiblesCodis) {
+      const p = parseCodi(candidat);
+      if (p) {
+        parsedCodi = p;
+        break;
+      }
+    }
+
+    const idRaw =
+      parsedCodi?.num6 ||
+      img.dataset.id ||
+      contenidor?.dataset?.id ||
+      img.src.match(/\/plk\/[^0-9]*0*([0-9]+)/i)?.[1] ||
+      '';
+
+    if (!idRaw) return;
+
+    const num6 = String(idRaw).replace(/\D/g, '').padStart(6, '0');
+    if (!num6 || num6 === '000000') return;
+
+    const prefixFinal = parsedCodi?.prefix || prefixMesFrequent;
+    if (!prefixFinal) {
+      console.warn(`⚠️ No s'ha pogut detectar cap prefix per a la xapa amb ID ${num6}.`);
+      return;
+    }
+
+    const codiComplet = `${prefixFinal}${num6}`;
+
+    if (!xapesTrobades.has(codiComplet)) {
+      xapesTrobades.set(codiComplet, {
+        codi: codiComplet,
+        num6,
+        imatgeUrl: img.src,
+        urlExterna: `https://www.xapes.net/ca//xapa/${num6}`,
+      });
+    }
+  });
+
+  if (xapesTrobades.size === 0) {
+    console.warn('⚠️ No s\'ha trobat cap xapa amb prefix detectat al DOM actual.');
+    return;
+  }
+
+  console.log(`🏷️ Prefix detectat principal: ${prefixMesFrequent || 'variat'}`);
+  console.log(`📦 Total de xapes extretes: ${xapesTrobades.size}`);
+
+  // 3. Genera les sentències SQL UPDATE
+  const sentencies = [];
+
+  for (const xapa of xapesTrobades.values()) {
+    sentencies.push(
+`UPDATE public.xapes
+SET
+  imatge_url = '${escapeSql(xapa.imatgeUrl)}',
+  url_externa = '${escapeSql(xapa.urlExterna)}',
+  updated_at = NOW()
+WHERE codi = '${escapeSql(xapa.codi)}';`
+    );
+  }
+
+  // 4. Descarrega el fitxer .sql automàticament
+  const contingutSql = sentencies.join('\n\n') + '\n';
+  const blob = new Blob([contingutSql], { type: 'application/sql;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'actualitzar_totes_xapes.sql';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(a.href);
+
+  console.log(`✅ Generades ${sentencies.length} sentències SQL (fitxer actualitzar_totes_xapes.sql descarregat).`);
+})();

@@ -1,0 +1,43 @@
+/* ============================================================================
+   CONSULTA SQL: Inserir xapes massives buscant la marca pel seu nom
+   QUÈ FA: Insereix noves xapes a public.xapes associant-les automàticament a
+           l'id i categoria_id d'una marca ja existent a public.marques. Si la
+           combinació (codi, num_variant) ja existeix, l'omet sense donar error.
+   PREREQUISIT: La marca ha d'existir prèviament a public.marques.
+   ON EDITAR:
+     1. Les files dins de VALUES (...) amb (codi, imatge_url, url_externa).
+     2. El nom exacte de la marca al final: WHERE m.nom = 'Nom de la Marca';
+   ============================================================================ */
+
+INSERT INTO public.xapes (
+    codi,
+    marca_id,
+    categoria_id,
+    num_variant,
+    estat_revisio,
+    imatge_url,
+    url_externa,
+    notes,
+    created_at,
+    updated_at
+)
+SELECT
+    v.codi,
+    m.id,
+    COALESCE(m.categoria_id, 1),
+    1,
+    'verificada',
+    v.imatge_url,
+    v.url_externa,
+    NULL,
+    NOW(),
+    NOW()
+FROM public.marques m
+CROSS JOIN (
+    VALUES
+        -- EDITAR AQUÍ: ('CODI', 'IMATGE_URL', 'URL_EXTERNA')
+        ('EAGT002986', 'https://img3.xapes.net/plk/52b1ca97e45eb_1206596bfb7e19b190ef13dfc4d84973.jpg', 'https://www.xapes.net/ca//xapa/002986'),
+        ('EAGT001733', 'https://img4.xapes.net/plk/69f63b8e2bb4a_62b3174be998411d6a302e754fa74234.jpg', 'https://www.xapes.net/ca//xapa/001733')
+) AS v(codi, imatge_url, url_externa)
+WHERE m.nom = 'Agustí Torelló' -- EDITAR AQUÍ: nom exacte de la marca
+ON CONFLICT (codi, num_variant) DO NOTHING;
