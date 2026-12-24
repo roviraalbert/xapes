@@ -86,7 +86,7 @@ main{padding:0 1rem 2rem;max-width:1100px;margin:0 auto}
 }
 .xapa:hover{border-color:var(--accent)}
 .xapa .cercle{
-  width:100%;aspect-ratio:1;border-radius:50%;background:var(--border);
+  width:100%;aspect-ratio:1;border-radius:10px;background:var(--border);
   display:flex;align-items:center;justify-content:center;overflow:hidden;
   font-size:.72rem;color:var(--muted)
 }
@@ -164,6 +164,25 @@ textarea{
   border:1px solid var(--border);background:var(--bg);color:var(--text)
 }
 .detall label{display:block}
+
+.hero-explorar{
+  background:linear-gradient(135deg, var(--card) 0%, var(--bg) 100%);
+  border:1px solid var(--border);border-radius:14px;
+  padding:1.1rem 1.25rem;margin:.6rem 0 1rem;
+  display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap
+}
+.hero-explorar h2{margin:0;font-size:1.15rem;color:var(--accent)}
+.hero-explorar p{margin:.2rem 0 0;color:var(--muted);font-size:.88rem}
+.hero-accions{display:flex;gap:.45rem;flex-wrap:wrap;align-items:center}
+.chip-accio{
+  border:1px solid var(--border);background:var(--card);color:var(--text);
+  padding:.38rem .75rem;border-radius:999px;font-size:.82rem;cursor:pointer
+}
+.chip-accio.actiu{background:var(--accent);color:#fff;border-color:var(--accent)}
+.seccio-aparador{margin-bottom:1.35rem}
+.seccio-cap{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid var(--border);padding-bottom:.35rem;margin-bottom:.75rem}
+.seccio-cap h3{margin:0;font-size:1rem}
+.seccio-cap span{font-size:.8rem;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -250,6 +269,8 @@ let usuariActual = null;
 let esAdmin = false;
 let modeRegistre = false;
 let observerScroll = null;
+let modeExplorar = "noves"; // "noves" | "aleatories" | "tot"
+let vistaActualHash = null;
 
 function msg(t){ document.getElementById("msg").textContent = t; }
 
@@ -385,7 +406,17 @@ async function carregarFiltres(){
        style="display:block;padding:.6rem .9rem;text-decoration:none;color:var(--text)">${c.nom}</a>
   `).join("");
 
-  const { data: marques } = await sb.from("marques").select("nom").order("nom");
+  let marques = [];
+  {
+    let fromM = 0;
+    while (true){
+      const { data: mLot } = await sb.from("marques").select("nom").order("nom").range(fromM, fromM + 999);
+      const arr = mLot || [];
+      marques = marques.concat(arr);
+      if (arr.length < 1000) break;
+      fromM += 1000;
+    }
+  }
   const selMarca = document.getElementById("filtre-marca");
   selMarca.innerHTML = '<option value="">Totes les marques</option>';
   const noms = [...new Set((marques || []).map(m => m.nom))];
@@ -395,8 +426,28 @@ async function carregarFiltres(){
 
 window.addEventListener("hashchange", enrutar);
 
+function netejarFiltresSenseRecarregar(){
+  const c = document.getElementById("cerca");
+  const cat = document.getElementById("filtre-categoria");
+  const m = document.getElementById("filtre-marca");
+  const e = document.getElementById("filtre-estat");
+  const cu = document.getElementById("cerca-usuari");
+  const ru = document.getElementById("resultats-usuari");
+  if (c) c.value = "";
+  if (cat) cat.value = "";
+  if (m) m.value = "";
+  if (e) e.value = "";
+  if (cu) cu.value = "";
+  if (ru) ru.innerHTML = "";
+}
+
 function enrutar(){
   const h = location.hash.replace("#", "") || "cataleg";
+  const clauVista = h.startsWith("xapa-") ? "xapa" : (h.startsWith("usuari-") ? "usuari" : (h.startsWith("marques-") ? "marques" : h));
+  if (vistaActualHash !== null && vistaActualHash !== clauVista){
+    netejarFiltresSenseRecarregar();
+  }
+  vistaActualHash = clauVista;
   if (h === "meu" && !usuariActual) { mostrarLogin(); return; }
 
   document.querySelectorAll("nav button[data-v]").forEach(b => {
@@ -443,11 +494,27 @@ function filtrarDesDeResum(estat){
   carregarCataleg(true);
 }
 
+async function obtenirTotCataleg(nomesMeu, categoriaId){
+  const PAGE = 1000;
+  let from = 0;
+  let tots = [];
+  while (true){
+    let q = sb.from("v_cataleg_usuari").select("*").order("marca").order("id");
+    if (nomesMeu) q = q.not("estat", "is", null);
+    if (categoriaId != null) q = q.eq("categoria_id", categoriaId);
+    const { data, error } = await q.range(from, from + PAGE - 1);
+    if (error) return { data: null, error };
+    const lot = data || [];
+    tots = tots.concat(lot);
+    if (lot.length < PAGE) break;
+    from += PAGE;
+  }
+  return { data: tots, error: null };
+}
+
 async function carregarCataleg(nomesMeu){
   document.getElementById("main").innerHTML = '<p class="buit">Carregant...</p>';
-  let q = sb.from("v_cataleg_usuari").select("*").order("marca");
-  if (nomesMeu) q = q.not("estat", "is", null);
-  const { data, error } = await q;
+  const { data, error } = await obtenirTotCataleg(nomesMeu, null);
   if (error){
     document.getElementById("main").innerHTML = `<p class="buit">Error carregant: ${error.message}</p>`;
     return;
@@ -455,6 +522,9 @@ async function carregarCataleg(nomesMeu){
   dades = data || [];
   if (nomesMeu) await carregarResum();
   else document.getElementById("resum").innerHTML = "";
+  if (!nomesMeu && !marcaPreseleccionada){
+    modeExplorar = "noves";
+  }
   if (marcaPreseleccionada){
     document.getElementById("filtre-marca").value = marcaPreseleccionada;
     marcaPreseleccionada = null;
@@ -473,11 +543,25 @@ function netejaSelect(id){
   reiniciarLlista();
 }
 
+function hiHaFiltresActius(){
+  const terme = (document.getElementById("cerca")?.value || "").trim();
+  const cat = document.getElementById("filtre-categoria")?.value || "";
+  const marca = document.getElementById("filtre-marca")?.value || "";
+  const estat = document.getElementById("filtre-estat")?.value || "";
+  return Boolean(terme || cat || marca || estat);
+}
+
+function canviaModeExplorar(nouMode){
+  modeExplorar = nouMode;
+  reiniciarLlista();
+}
+
 function reiniciarLlista(){
-  const terme = document.getElementById("cerca").value.toLowerCase();
+  const terme = document.getElementById("cerca").value.toLowerCase().trim();
   const cat = document.getElementById("filtre-categoria").value;
   const marca = document.getElementById("filtre-marca").value;
   const estat = document.getElementById("filtre-estat").value;
+  const esExplorar = (location.hash.replace("#", "") || "cataleg") === "cataleg";
 
   dadesFiltrades = dades.filter(x =>
     (!terme || `${x.codi} ${x.marca} ${x.nom_edicio || ""}`.toLowerCase().includes(terme)) &&
@@ -486,8 +570,70 @@ function reiniciarLlista(){
     (!estat || x.estat === estat)
   );
 
+  if (esExplorar && !hiHaFiltresActius() && modeExplorar !== "tot"){
+    pintarAparadorExplorar();
+    return;
+  }
+
   mostrats = 0;
   pintarLot(true);
+}
+
+function mostraAleatoria(n){
+  const ambImatge = dades.filter(x => x.imatge_url);
+  const pool = ambImatge.length >= n ? ambImatge : dades;
+  const copia = pool.slice();
+  for (let i = copia.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [copia[i], copia[j]] = [copia[j], copia[i]];
+  }
+  return copia.slice(0, n);
+}
+
+function pintarAparadorExplorar(){
+  if (observerScroll) observerScroll.disconnect();
+  const main = document.getElementById("main");
+  const noves = [...dades]
+    .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0) || (b.id - a.id))
+    .slice(0, 12);
+  const descoberta = mostraAleatoria(6);
+
+  const llistaPrincipal = modeExplorar === "aleatories" ? mostraAleatoria(12) : noves;
+  const titolPrincipal = modeExplorar === "aleatories" ? "Descobriment aleatori" : "Últimes incorporacions";
+  const subPrincipal = modeExplorar === "aleatories"
+    ? "Una selecció canviant de xapes del catàleg"
+    : "Les xapes afegides més recentment";
+
+  main.innerHTML = `
+    <section class="hero-explorar">
+      <div>
+        <h2>Aparador de Xapes de Cava</h2>
+        <p>${dades.length} xapes catalogades · Fes servir el cercador o els filtres per explorar tot el fons.</p>
+      </div>
+      <div class="hero-accions">
+        <button class="chip-accio ${modeExplorar==='noves'?'actiu':''}" onclick="canviaModeExplorar('noves')">Més noves</button>
+        <button class="chip-accio ${modeExplorar==='aleatories'?'actiu':''}" onclick="canviaModeExplorar('aleatories')">Aleatòries</button>
+        <button class="chip-accio" onclick="canviaModeExplorar('tot')">Veure tot el catàleg</button>
+      </div>
+    </section>
+
+    <section class="seccio-aparador">
+      <div class="seccio-cap">
+        <h3>${titolPrincipal}</h3>
+        <span>${subPrincipal}</span>
+      </div>
+      <div class="grid">${llistaPrincipal.map(fitxaXapa).join("")}</div>
+    </section>
+
+    ${modeExplorar === "noves" ? `
+    <section class="seccio-aparador">
+      <div class="seccio-cap">
+        <h3>Per descobrir</h3>
+        <span>Selecció aleatòria d'una fila</span>
+      </div>
+      <div class="grid">${descoberta.map(fitxaXapa).join("")}</div>
+    </section>` : ""}
+  `;
 }
 
 function pintarLot(reinicia){
@@ -1007,7 +1153,7 @@ async function mostrarMarquesCategoria(categoriaId){
   main.innerHTML = '<p class="buit">Carregant...</p>';
 
   const { data: categoria } = await sb.from("categories").select("nom").eq("id", categoriaId).maybeSingle();
-  const { data, error } = await sb.from("v_cataleg_usuari").select("*").eq("categoria_id", categoriaId);
+  const { data, error } = await obtenirTotCataleg(false, categoriaId);
   if (error){ main.innerHTML = `<p class="buit">Error: ${error.message}</p>`; return; }
 
   const grupsPerMarca = {};
