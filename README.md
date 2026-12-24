@@ -1,0 +1,3 @@
+- [Guia d'instal·lació](backup_DB.json)
+- [Configuració principal](./config/settings.json)
+- [Fitxer pare](../LICENSE)
