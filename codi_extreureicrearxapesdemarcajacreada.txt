@@ -1,0 +1,259 @@
+/**
+ * ============================================================================
+ * SCRIPT: Extreure xapes del DOM i generar INSERT massiu (consola del navegador)
+ * QUÈ FA: Detecta la marca i el prefix, extreu les xapes (img[src*="/plk/"]),
+ *         genera l'INSERT ... CROSS JOIN (VALUES ...) per a public.xapes,
+ *         descarrega el fitxer .sql i el copia al porta-retalls.
+ * ON EDITAR MANUALMENT:
+ *   1. Al JS: assigna `NOM_MARCA_MANUAL` a dalt per forçar-lo abans de generar.
+ *   2. Al SQL: edita la línia marcada amb `-- EDITAR AQUÍ` al WHERE.
+ * ============================================================================
+ */
+(() => {
+  // 👇 INTRODUEIX AQUÍ EL NOM MANUAL DE LA MARCA (deixa-ho '' per detecció automàtica)
+  const NOM_MARCA_MANUAL = '';
+
+  const escapeSql = (str) => String(str).replace(/'/g, "''");
+
+  const netejarText = (txt) =>
+    String(txt || '')
+      .replace(/\s+/g, ' ')
+      .replace(/\b\d+\s*(resultats?|xapes?|plaques?)\b/gi, '')
+      .trim();
+
+  // Helper per extreure { prefix, num6, codiComplet } d'un text o atribut
+  const parseCodi = (raw) => {
+    if (!raw) return null;
+    const net = String(raw).toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const m = net.match(/^([A-Z]{2,8})(\d{1,8})$/);
+    if (!m) return null;
+    const prefix = m[1];
+    const num6 = m[2].padStart(6, '0');
+    return { prefix, num6, codiComplet: `${prefix}${num6}` };
+  };
+
+  // Detecta el nom de la marca prioritzant breadcrumbs/capçaleres i, com a recurs, la URL
+  const detectarNomMarca = () => {
+    const selectors = [
+      'nav[aria-label*="breadcrumb"] li:last-child',
+      '.breadcrumb li:last-child',
+      '#listresult h1',
+      '#listresult h2',
+      'main h1',
+      'h1',
+    ];
+
+    for (const sel of selectors) {
+      const el = document.querySelector(sel);
+      const net = netejarText(el?.textContent);
+      if (net && net.length >= 2 && net.length <= 80 && !/xapes\.net/i.test(net)) {
+        return net;
+      }
+    }
+
+    const titlePart = netejarText((document.title || '').split(/[-|–—]/)[0]);
+    if (titlePart && !/xapes/i.test(titlePart)) {
+      return titlePart;
+    }
+
+    const segments = window.location.pathname.split('/').filter(Boolean);
+    const slug = segments[segments.length - 1] || '';
+    if (slug && !/^(xapa|xapes|cate|placa)$/i.test(slug)) {
+      return slug
+        .replace(/[-_]+/g, ' ')
+        .replace(/\b\w/g, (c) => c.toUpperCase());
+    }
+
+    return 'Nom de la Marca';
+  };
+
+  const copiarAlPortaRetalls = (text) => {
+    // 1. Helper natiu de la consola del navegador (Chrome / Edge / Firefox)
+    if (typeof copy === 'function') {
+      try {
+        copy(text);
+        return true;
+      } catch (_) {}
+    }
+
+    // 2. Fallback síncron amb textarea (sense await ni .then())
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '0';
+      ta.style.left = '0';
+      ta.style.width = '1px';
+      ta.style.height = '1px';
+      ta.style.opacity = '0.01';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      if (ok) return true;
+    } catch (_) {}
+
+    // 3. Últim recurs: Clipboard API
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(text).catch(() => {});
+    }
+    return false;
+  };
+
+  // 1. Detecta el prefix dominant a partir de tot el text visible i la URL
+  const comptadorPrefixos = new Map();
+  const sumarPrefix = (prefix, pes = 1) => {
+    if (!prefix) return;
+    comptadorPrefixos.set(prefix, (comptadorPrefixos.get(prefix) || 0) + pes);
+  };
+
+  const textGlobal = document.body?.innerText || '';
+  for (const m of textGlobal.matchAll(/\b([A-Za-z]{2,8})\s*[-_]?\s*(\d{4,6})\b/g)) {
+    sumarPrefix(m[1].toUpperCase(), 2);
+  }
+
+  for (const m of window.location.pathname.matchAll(/\b([a-z]{2,8})\b/gi)) {
+    const p = m[1].toUpperCase();
+    if (!['WWW', 'XAPES', 'NET', 'CAT', 'COM', 'XAPA', 'PLK', 'IMG', 'STATIC', 'CATE'].includes(p)) {
+      sumarPrefix(p, 1);
+    }
+  }
+
+  const prefixMesFrequent =
+    [...comptadorPrefixos.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || '';
+
+  const nomMarcaFinal = netejarText(NOM_MARCA_MANUAL) || detectarNomMarca();
+  const origenMarca = netejarText(NOM_MARCA_MANUAL) ? 'manual' : 'automàtica';
+
+  // 2. Extreu totes les xapes visibles al DOM (evita duplicats)
+  const xapesTrobades = new Map();
+
+  document.querySelectorAll('img[src*="/plk/"]').forEach((img) => {
+    const contenidor =
+      img.closest('[data-id], [data-codi], [class*="xapa"], [class*="card"], [class*="item"], li, article') ||
+      img.parentElement;
+
+    const possiblesCodis = [
+      contenidor?.dataset?.codi,
+      img.dataset.codi,
+      img.alt,
+      img.title,
+      ...(contenidor?.innerText?.match(/\b[A-Za-z]{2,8}\s*[-_]?\s*\d{1,6}\b/g) || []),
+    ];
+
+    let parsedCodi = null;
+    for (const candidat of possiblesCodis) {
+      const p = parseCodi(candidat);
+      if (p) {
+        parsedCodi = p;
+        break;
+      }
+    }
+
+    const idRaw =
+      parsedCodi?.num6 ||
+      img.dataset.id ||
+      contenidor?.dataset?.id ||
+      img.src.match(/\/plk\/[^0-9]*0*([0-9]+)/i)?.[1] ||
+      '';
+
+    if (!idRaw) return;
+
+    const num6 = String(idRaw).replace(/\D/g, '').padStart(6, '0');
+    if (!num6 || num6 === '000000') return;
+
+    const prefixFinal = parsedCodi?.prefix || prefixMesFrequent;
+    if (!prefixFinal) {
+      console.warn(`⚠️ No s'ha pogut detectar cap prefix per a la xapa amb ID ${num6}.`);
+      return;
+    }
+
+    const codiComplet = `${prefixFinal}${num6}`;
+
+    if (!xapesTrobades.has(codiComplet)) {
+      xapesTrobades.set(codiComplet, {
+        codi: codiComplet,
+        num6,
+        imatgeUrl: img.src,
+        urlExterna: `https://www.xapes.net/ca//xapa/${num6}`,
+      });
+    }
+  });
+
+  if (xapesTrobades.size === 0) {
+    console.warn("⚠️ No s'ha trobat cap xapa al DOM actual.");
+    return;
+  }
+
+  // 3. Construeix la consulta INSERT massiva
+  const filesValues = [...xapesTrobades.values()]
+    .map(
+      (xapa) =>
+        `        ('${escapeSql(xapa.codi)}', '${escapeSql(xapa.imatgeUrl)}', '${escapeSql(xapa.urlExterna)}')`
+    )
+    .join(',\n');
+
+  const contingutSql = `/* ============================================================================
+   CONSULTA SQL: Inserir xapes massives buscant la marca pel seu nom
+   PREREQUISIT: La marca ha d'existir prèviament a public.marques.
+   NOM MARCA ACTUAL: ${escapeSql(nomMarcaFinal)}
+   EDITAR MANUALMENT SI CAL: canvia el literal dins de LOWER(TRIM(...)) al WHERE
+   ============================================================================ */
+
+INSERT INTO public.xapes (
+    codi,
+    marca_id,
+    categoria_id,
+    num_variant,
+    estat_revisio,
+    imatge_url,
+    url_externa,
+    notes,
+    created_at,
+    updated_at
+)
+SELECT
+    v.codi,
+    m.id,
+    COALESCE(m.categoria_id, 1),
+    1,
+    'verificada',
+    v.imatge_url,
+    v.url_externa,
+    NULL,
+    NOW(),
+    NOW()
+FROM public.marques m
+CROSS JOIN (
+    VALUES
+${filesValues}
+) AS v(codi, imatge_url, url_externa)
+WHERE LOWER(TRIM(m.nom)) = LOWER(TRIM('${escapeSql(nomMarcaFinal)}')) -- EDITAR AQUÍ: nom exacte de la marca
+ON CONFLICT (codi, num_variant) DO NOTHING;
+`;
+
+  const slugPrefix = (prefixMesFrequent || 'xapes').toLowerCase();
+  const nomFitxer = `inserir_${slugPrefix}_xapes.sql`;
+
+  // 4. Descarrega el fitxer .sql automàticament
+  const blob = new Blob([contingutSql], { type: 'application/sql;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = nomFitxer;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(a.href);
+
+  // 5. Copia al porta-retalls i mostra resum
+  const copiat = copiarAlPortaRetalls(contingutSql);
+  const estatPortaRetalls = copiat
+    ? 'copiat al porta-retalls'
+    : 'no s’ha pogut copiar al porta-retalls (fes servir el .sql descarregat)';
+
+  console.log(
+    `🏷️ Marca (${origenMarca}): "${nomMarcaFinal}" | Prefix: ${prefixMesFrequent || 'variat'} | Xapes: ${xapesTrobades.size} | Fitxer: ${nomFitxer} | ${estatPortaRetalls}`
+  );
+})();
