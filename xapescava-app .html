@@ -1,0 +1,1219 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Xapes de Cava</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<style>
+:root{
+  --bg:#f7f3ee;--card:#fff;--text:#2b2b2b;--muted:#6b6b6b;--accent:#8a1538;--border:#e2dcd3;
+  --tinc:#4caf50;--rep:#2196f3;--busco:#ff9800;--no:#9e9e9e;
+  --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)
+}
+@media(prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--bg:#1c1a18;--card:#2a2725;--text:#eee;--muted:#aaa;--border:#3a362f}
+}
+:root[data-theme="dark"]{--bg:#1c1a18;--card:#2a2725;--text:#eee;--muted:#aaa;--border:#3a362f}
+*{box-sizing:border-box}
+html{scroll-padding-top:var(--sat)}
+body{
+  margin:0;padding-top:var(--sat);padding-bottom:var(--sab);
+  font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text)
+}
+a{color:var(--accent)}
+header{
+  position:sticky;top:0;z-index:10;background:var(--accent);color:#fff;
+  padding:.8rem 1rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.5rem
+}
+header h1{margin:0;font-size:1.15rem;cursor:pointer}
+nav{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem}
+nav button{
+  background:none;border:1px solid rgba(255,255,255,.5);color:#fff;
+  padding:.3rem .8rem;border-radius:16px;cursor:pointer;font-size:.85rem
+}
+nav button.actiu{background:#fff;color:var(--accent)}
+#auth-box{
+  max-width:400px;margin:2.5rem auto;background:var(--card);
+  padding:1.5rem;border-radius:12px;border:1px solid var(--border)
+}
+#auth-box h2{margin-top:0}
+#auth-box input{
+  width:100%;padding:.6rem;margin:.35rem 0;border-radius:6px;
+  border:1px solid var(--border);background:var(--bg);color:var(--text)
+}
+.btn-primari{
+  width:100%;padding:.65rem;margin-top:.4rem;border:none;border-radius:6px;
+  background:var(--accent);color:#fff;cursor:pointer;font-weight:600
+}
+.btn-secundari{
+  width:100%;padding:.6rem;margin-top:.4rem;border-radius:6px;
+  background:transparent;color:var(--accent);border:1px solid var(--accent);cursor:pointer
+}
+#msg{color:var(--accent);font-size:.9rem;min-height:1.2em;margin:.4rem 0}
+.select-amb-neteja{position:relative;display:inline-block}
+.select-amb-neteja select{padding-right:1.8rem}
+.neteja-select{
+  position:absolute;right:.3rem;top:50%;transform:translateY(-50%);
+  background:none;border:none;cursor:pointer;color:var(--muted);font-size:.75rem;padding:0
+}
+.barra{
+  padding:.8rem 1rem;display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;
+  max-width:1100px;margin:0 auto
+}
+.barra input, .barra select{
+  padding:.45rem .6rem;border-radius:6px;border:1px solid var(--border);
+  background:var(--card);color:var(--text)
+}
+#cerca{flex:1;min-width:180px}
+#resum{
+  display:flex;gap:.8rem;padding:0 1rem .8rem;flex-wrap:wrap;font-size:.85rem;
+  max-width:1100px;margin:0 auto
+}
+.resum-chip{
+  background:var(--card);border:1px solid var(--border);border-radius:999px;
+  padding:.35rem .8rem;display:inline-flex;align-items:center;gap:.35rem;
+  cursor:pointer;text-decoration:none;color:var(--text)
+}
+.resum-chip:hover{border-color:var(--accent)}
+.resum-chip.actiu{background:var(--accent);color:#fff;border-color:var(--accent)}
+main{padding:0 1rem 2rem;max-width:1100px;margin:0 auto}
+.grup h2{border-bottom:2px solid var(--border);padding-bottom:.3rem;font-size:1.05rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:1rem}
+.xapa{
+  background:var(--card);border:1px solid var(--border);border-radius:10px;
+  padding:.65rem;text-align:center;cursor:pointer;display:flex;flex-direction:column;gap:.35rem
+}
+.xapa:hover{border-color:var(--accent)}
+.xapa .cercle{
+  width:100%;aspect-ratio:1;border-radius:10px;background:var(--border);
+  display:flex;align-items:center;justify-content:center;overflow:hidden;
+  font-size:.72rem;color:var(--muted)
+}
+.xapa .cercle img{width:100%;height:100%;object-fit:cover}
+.xapa .marca-nom{
+  font-size:.82rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+}
+.xapa .codi{font-size:.72rem;color:var(--muted)}
+.estats{display:flex;justify-content:center;gap:.25rem;margin-top:auto}
+.estats button{
+  width:22px;height:22px;border-radius:4px;border:1px solid var(--border);
+  cursor:pointer;opacity:.35
+}
+.estats button.on{opacity:1}
+.b-tinc{background:var(--tinc)}.b-rep{background:var(--rep)}.b-busco{background:var(--busco)}.b-no{background:var(--no)}
+.buit{color:var(--muted);padding:2rem;text-align:center}
+.sentinel{
+  text-align:center;padding:1.2rem;color:var(--muted);font-size:.85rem
+}
+.detall{
+  background:var(--card);border:1px solid var(--border);border-radius:10px;
+  padding:1.2rem;margin-top:1rem
+}
+.detall h2{margin-top:.5rem}
+.fila{display:flex;gap:2rem;flex-wrap:wrap;margin-top:.8rem;align-items:flex-start}
+.fitxa-img{
+  width:160px;aspect-ratio:1;border-radius:10px;background:var(--border);
+  overflow:hidden;display:flex;align-items:center;justify-content:center;flex-shrink:0
+}
+.fitxa-img img{width:100%;height:100%;object-fit:cover}
+.camps dt{color:var(--muted);font-size:.8rem;margin-top:.5rem}
+.camps dd{margin:0;font-size:.95rem}
+.posseidors{list-style:none;padding:0}
+.posseidors li{padding:.4rem 0;border-bottom:1px solid var(--border)}
+.unitats-ctrl{display:flex;align-items:center;gap:.5rem;margin:.6rem 0}
+.unitats-ctrl button{
+  width:32px;height:32px;border-radius:6px;border:1px solid var(--border);
+  background:var(--card);color:var(--text);cursor:pointer;font-size:1.1rem
+}
+.chip{
+  display:inline-block;padding:.35rem .8rem;border-radius:16px;
+  border:1px solid var(--border);background:var(--card);color:var(--text);
+  cursor:pointer;font-size:.85rem;text-decoration:none;margin-right:.3rem;margin-top:.3rem
+}
+.chip.on{background:var(--busco);color:#fff;border-color:var(--busco)}
+.chip.off-on{background:var(--no);color:#fff;border-color:var(--no)}
+.perfil-stats{display:flex;gap:.6rem;flex-wrap:wrap;margin:.8rem 0}
+.alfabet{display:flex;flex-wrap:wrap;gap:.3rem;margin:.6rem 0}
+.alfabet button{
+  width:28px;height:28px;border-radius:6px;border:1px solid var(--border);
+  background:var(--card);color:var(--text);cursor:pointer;font-size:.8rem;padding:0
+}
+.alfabet button.actiu{background:var(--accent);color:#fff;border-color:var(--accent)}
+.taula-marques{width:100%;border-collapse:collapse;margin-top:.6rem;font-size:.9rem}
+.taula-marques th{text-align:left;color:var(--muted);font-size:.78rem;text-transform:uppercase;padding:.4rem .5rem;border-bottom:2px solid var(--border)}
+.taula-marques td{padding:.5rem;border-bottom:1px solid var(--border)}
+.taula-marques tr:hover td{background:var(--bg)}
+.badge-falten{background:#e03131;color:#fff;border-radius:10px;padding:.1rem .5rem;font-size:.8rem}
+.stat-link{
+  background:var(--bg);border:1px solid var(--border);border-radius:8px;
+  padding:.5rem .85rem;cursor:pointer;font-size:.9rem;color:var(--text)
+}
+.stat-link:hover{border-color:var(--accent)}
+.stat-link.actiu{background:var(--accent);color:#fff;border-color:var(--accent)}
+#sortir{
+  background:none;border:1px solid #fff;color:#fff;
+  padding:.3rem .8rem;border-radius:6px;cursor:pointer
+}
+textarea{
+  width:100%;padding:.5rem;border-radius:6px;border:1px solid var(--border);
+  background:var(--bg);color:var(--text);font-family:inherit;margin-top:.5rem
+}
+.detall input, .detall select{
+  width:100%;padding:.55rem;margin:.25rem 0 .6rem;border-radius:6px;
+  border:1px solid var(--border);background:var(--bg);color:var(--text)
+}
+.detall label{display:block}
+
+.hero-explorar{
+  background:linear-gradient(135deg, var(--card) 0%, var(--bg) 100%);
+  border:1px solid var(--border);border-radius:14px;
+  padding:1.1rem 1.25rem;margin:.6rem 0 1rem;
+  display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap
+}
+.hero-explorar h2{margin:0;font-size:1.15rem;color:var(--accent)}
+.hero-explorar p{margin:.2rem 0 0;color:var(--muted);font-size:.88rem}
+.hero-accions{display:flex;gap:.45rem;flex-wrap:wrap;align-items:center}
+.chip-accio{
+  border:1px solid var(--border);background:var(--card);color:var(--text);
+  padding:.38rem .75rem;border-radius:999px;font-size:.82rem;cursor:pointer
+}
+.chip-accio.actiu{background:var(--accent);color:#fff;border-color:var(--accent)}
+.seccio-aparador{margin-bottom:1.35rem}
+.seccio-cap{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid var(--border);padding-bottom:.35rem;margin-bottom:.75rem}
+.seccio-cap h3{margin:0;font-size:1rem}
+.seccio-cap span{font-size:.8rem;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<div id="auth-box" style="display:none">
+  <h2 id="auth-titol">Entrar</h2>
+  <p id="msg"></p>
+  <input id="email" type="text" placeholder="Correu o nom d'usuari" onkeydown="if(event.key==='Enter')document.getElementById('btn-auth-principal').click()">
+  <div style="position:relative">
+    <input id="pass" type="password" placeholder="Contrasenya" style="padding-right:3.2rem" onkeydown="if(event.key==='Enter')document.getElementById('btn-auth-principal').click()">
+    <button type="button" onclick="toggleMostrarPass()" style="position:absolute;right:.4rem;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--muted);font-size:.8rem">👁️</button>
+  </div>
+  <input id="nom-usuari-nou" type="text" placeholder="Tria un nom d'usuari" style="display:none">
+  <button class="btn-primari" id="btn-auth-principal" onclick="entrar()">Entrar</button>
+  <p style="font-size:.85rem;text-align:center;margin-top:.8rem">
+    <a href="#" id="link-canvia-mode" onclick="event.preventDefault();canviaModeRegistre()">Encara no tens compte? Crea'n un</a>
+  </p>
+  <p style="font-size:.8rem;color:var(--muted);margin-top:.8rem">
+    <a href="#cataleg" onclick="event.preventDefault();tancarLogin()">← Tornar al catàleg sense sessió</a>
+  </p>
+</div>
+
+<div id="app" style="display:none">
+  <header>
+    <h1 onclick="navega('cataleg')">🍾 Xapes de Cava</h1>
+    <nav>
+      <button data-v="cataleg" onclick="navega('cataleg')">Explorar</button>
+      <button id="nav-meu" data-v="meu" onclick="navega('meu')" style="display:none">La meva col·lecció</button>
+      <button id="nav-estadistiques" data-v="estadistiques" onclick="navega('estadistiques')">Estadístiques</button>
+      <div id="menu-marques" style="position:relative;display:inline-block">
+        <button onclick="toggleMenuMarques()" style="background:none;border:1px solid rgba(255,255,255,.5);color:#fff;padding:.3rem .8rem;border-radius:16px;cursor:pointer">Per marques ▾</button>
+        <div id="menu-marques-desplegable" style="display:none;position:absolute;left:0;top:120%;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.15);min-width:200px;z-index:30;overflow:hidden"></div>
+      </div>
+      <button id="nav-admin-nova" data-v="admin-nova" onclick="navega('admin-nova')" style="display:none">Afegir xapa</button>
+      <button id="nav-admin-gestio" data-v="admin-gestio" onclick="navega('admin-gestio')" style="display:none">Gestionar xapes</button>
+      <button id="entrar-nav" onclick="mostrarLogin()">Iniciar sessió</button>
+      <div id="menu-usuari" style="position:relative;display:none">
+        <button id="usuari-badge-btn" onclick="toggleMenuUsuari()" style="background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.5);color:#fff;padding:.3rem .8rem;border-radius:16px;cursor:pointer;font-size:.85rem">
+          <span id="usuari-badge"></span> ▾
+        </button>
+        <div id="menu-usuari-desplegable" style="display:none;position:absolute;right:0;top:120%;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.15);min-width:190px;z-index:30;overflow:hidden">
+          <a href="#" onclick="event.preventDefault();toggleMenuUsuari();navegaMeuPerfil()" style="display:block;padding:.6rem .9rem;text-decoration:none;color:var(--text)">👤 El meu perfil</a>
+          <a href="#" onclick="event.preventDefault();toggleMenuUsuari();navega('config')" style="display:block;padding:.6rem .9rem;text-decoration:none;color:var(--text)">⚙️ Configuració</a>
+          <a href="#" onclick="event.preventDefault();toggleMenuUsuari();sortir()" style="display:block;padding:.6rem .9rem;text-decoration:none;color:var(--text);border-top:1px solid var(--border)">↪ Sortir</a>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <div class="barra">
+    <input id="cerca" type="search" placeholder="Cerca per codi, marca o edició..." oninput="reiniciarLlista()">
+    <span class="select-amb-neteja">
+      <select id="filtre-categoria" onchange="reiniciarLlista()"><option value="">Totes les categories</option></select>
+      <button type="button" class="neteja-select" title="Treure filtre" onclick="netejaSelect('filtre-categoria')">✕</button>
+    </span>
+    <span class="select-amb-neteja">
+      <select id="filtre-marca" onchange="reiniciarLlista()"><option value="">Totes les marques</option></select>
+      <button type="button" class="neteja-select" title="Treure filtre" onclick="netejaSelect('filtre-marca')">✕</button>
+    </span>
+    <select id="filtre-estat" onchange="reiniciarLlista()" style="display:none">
+      <option value="">Qualsevol estat</option>
+      <option value="tinc">Tinc</option>
+      <option value="repetida">Repetides</option>
+      <option value="busco">Busco</option>
+    </select>
+    <input id="cerca-usuari" type="search" placeholder="Cerca un usuari..." oninput="cercarUsuaris()" style="max-width:160px">
+    <div id="resultats-usuari" style="position:relative"></div>
+  </div>
+
+  <div id="resum"></div>
+  <main id="main"><p class="buit">Carregant...</p></main>
+</div>
+
+<script>
+const SUPABASE_URL = "https://kvbeopgynanymlmugrvb.supabase.co";
+const SUPABASE_KEY = "sb_publishable_xlyA52KpOJKIXEU5wO4hww_BUtkSCEO";
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const MIDA_LOT = 20;
+let dades = [];
+let dadesFiltrades = [];
+let mostrats = 0;
+let usuariActual = null;
+let esAdmin = false;
+let modeRegistre = false;
+let observerScroll = null;
+let modeExplorar = "noves"; // "noves" | "aleatories" | "tot"
+let vistaActualHash = null;
+
+function msg(t){ document.getElementById("msg").textContent = t; }
+
+function toggleMostrarPass(){
+  const p = document.getElementById("pass");
+  p.type = p.type === "password" ? "text" : "password";
+}
+
+function canviaModeRegistre(){
+  modeRegistre = !modeRegistre;
+  msg("");
+  document.getElementById("auth-titol").textContent = modeRegistre ? "Crear compte" : "Entrar";
+  document.getElementById("nom-usuari-nou").style.display = modeRegistre ? "block" : "none";
+  document.getElementById("btn-auth-principal").textContent = modeRegistre ? "Crear compte" : "Entrar";
+  document.getElementById("btn-auth-principal").onclick = modeRegistre ? registrar : entrar;
+  document.getElementById("link-canvia-mode").textContent = modeRegistre
+    ? "Ja tens compte? Entra"
+    : "Encara no tens compte? Crea'n un";
+}
+
+async function resoldreCorreu(identificador){
+  if (identificador.includes("@")) return { email: identificador, error: null };
+  const { data, error } = await sb.rpc("email_per_nom_usuari", { nom: identificador });
+  if (error) return { email: null, error: "Error cercant el nom d'usuari: " + error.message };
+  if (!data) return { email: null, error: "No existeix cap compte amb aquest nom d'usuari." };
+  return { email: data, error: null };
+}
+
+async function registrar(){
+  const identificador = document.getElementById("email").value.trim();
+  const password = document.getElementById("pass").value;
+  const nomUsuari = document.getElementById("nom-usuari-nou").value.trim();
+  if (!identificador.includes("@")) { msg("Per crear un compte cal un correu electrònic vàlid."); return; }
+  const { error } = await sb.auth.signUp({
+    email: identificador, password,
+    options: nomUsuari ? { data: { nom_usuari: nomUsuari } } : undefined
+  });
+  msg(error ? error.message : "Compte creat. Revisa el correu si cal confirmar-lo i després entra.");
+}
+
+async function entrar(){
+  const identificador = document.getElementById("email").value.trim();
+  const password = document.getElementById("pass").value;
+  const { email, error: errorResolucio } = await resoldreCorreu(identificador);
+  if (!email) { msg(errorResolucio); return; }
+  const { error } = await sb.auth.signInWithPassword({ email, password });
+  if (error) { msg(error.message); return; }
+  await mostrarApp(true);
+}
+
+function mostrarLogin(){
+  msg("");
+  modeRegistre = false;
+  document.getElementById("auth-titol").textContent = "Entrar";
+  document.getElementById("nom-usuari-nou").style.display = "none";
+  document.getElementById("btn-auth-principal").textContent = "Entrar";
+  document.getElementById("btn-auth-principal").onclick = entrar;
+  document.getElementById("link-canvia-mode").textContent = "Encara no tens compte? Crea'n un";
+  document.getElementById("app").style.display = "none";
+  document.getElementById("auth-box").style.display = "block";
+  document.getElementById("email").focus();
+}
+
+function tancarLogin(){
+  document.getElementById("auth-box").style.display = "none";
+  document.getElementById("app").style.display = "block";
+  if (!location.hash) location.hash = "cataleg";
+  enrutar();
+}
+
+async function sortir(){
+  await sb.auth.signOut();
+  usuariActual = null;
+  if (location.hash === "#meu" || location.hash.startsWith("#usuari-")) location.hash = "cataleg";
+  await mostrarApp(false);
+}
+
+async function mostrarApp(){
+  const { data: { session } } = await sb.auth.getSession();
+  usuariActual = session?.user || null;
+  esAdmin = false;
+  let nomMostrat = usuariActual?.email || "";
+  if (usuariActual){
+    const { data: perfil } = await sb.from("perfils").select("es_admin,nom_usuari").eq("id", usuariActual.id).maybeSingle();
+    esAdmin = !!perfil?.es_admin;
+    nomMostrat = perfil?.nom_usuari || usuariActual.email;
+  }
+  document.getElementById("auth-box").style.display = "none";
+  document.getElementById("app").style.display = "block";
+  document.getElementById("nav-meu").style.display = usuariActual ? "inline-block" : "none";
+  document.getElementById("nav-admin-nova").style.display = esAdmin ? "inline-block" : "none";
+  document.getElementById("nav-admin-gestio").style.display = esAdmin ? "inline-block" : "none";
+  document.getElementById("entrar-nav").style.display = usuariActual ? "none" : "inline-block";
+  document.getElementById("menu-usuari").style.display = usuariActual ? "inline-block" : "none";
+  document.getElementById("usuari-badge").textContent = nomMostrat;
+
+  await carregarFiltres();
+  if (!location.hash) location.hash = "cataleg";
+  enrutar();
+}
+
+function toggleMenuUsuari(){
+  const d = document.getElementById("menu-usuari-desplegable");
+  d.style.display = d.style.display === "block" ? "none" : "block";
+}
+function toggleMenuMarques(){
+  const d = document.getElementById("menu-marques-desplegable");
+  d.style.display = d.style.display === "block" ? "none" : "block";
+}
+document.addEventListener("click", (e) => {
+  const contU = document.getElementById("menu-usuari");
+  if (contU && !contU.contains(e.target)) document.getElementById("menu-usuari-desplegable").style.display = "none";
+  const contM = document.getElementById("menu-marques");
+  if (contM && !contM.contains(e.target)) document.getElementById("menu-marques-desplegable").style.display = "none";
+});
+
+function navegaMeuPerfil(){
+  if (!usuariActual) { mostrarLogin(); return; }
+  location.hash = `usuari-${usuariActual.id}`;
+}
+
+let filtresCarregats = false;
+async function carregarFiltres(){
+  if (filtresCarregats) return;
+  const { data: cats } = await sb.from("categories").select("id,nom").order("ordre");
+  const selCat = document.getElementById("filtre-categoria");
+  selCat.innerHTML = '<option value="">Totes les categories</option>';
+  (cats || []).forEach(c => selCat.insertAdjacentHTML("beforeend", `<option value="${c.nom}">${c.nom}</option>`));
+
+  const menuMarques = document.getElementById("menu-marques-desplegable");
+  menuMarques.innerHTML = (cats || []).map(c => `
+    <a href="#" onclick="event.preventDefault();toggleMenuMarques();navega('marques-${c.id}')"
+       style="display:block;padding:.6rem .9rem;text-decoration:none;color:var(--text)">${c.nom}</a>
+  `).join("");
+
+  let marques = [];
+  {
+    let fromM = 0;
+    while (true){
+      const { data: mLot } = await sb.from("marques").select("nom").order("nom").range(fromM, fromM + 999);
+      const arr = mLot || [];
+      marques = marques.concat(arr);
+      if (arr.length < 1000) break;
+      fromM += 1000;
+    }
+  }
+  const selMarca = document.getElementById("filtre-marca");
+  selMarca.innerHTML = '<option value="">Totes les marques</option>';
+  const noms = [...new Set((marques || []).map(m => m.nom))];
+  noms.forEach(n => selMarca.insertAdjacentHTML("beforeend", `<option value="${n}">${n}</option>`));
+  filtresCarregats = true;
+}
+
+window.addEventListener("hashchange", enrutar);
+
+function netejarFiltresSenseRecarregar(){
+  const c = document.getElementById("cerca");
+  const cat = document.getElementById("filtre-categoria");
+  const m = document.getElementById("filtre-marca");
+  const e = document.getElementById("filtre-estat");
+  const cu = document.getElementById("cerca-usuari");
+  const ru = document.getElementById("resultats-usuari");
+  if (c) c.value = "";
+  if (cat) cat.value = "";
+  if (m) m.value = "";
+  if (e) e.value = "";
+  if (cu) cu.value = "";
+  if (ru) ru.innerHTML = "";
+}
+
+function enrutar(){
+  const h = location.hash.replace("#", "") || "cataleg";
+  const clauVista = h.startsWith("xapa-") ? "xapa" : (h.startsWith("usuari-") ? "usuari" : (h.startsWith("marques-") ? "marques" : h));
+  if (vistaActualHash !== null && vistaActualHash !== clauVista){
+    netejarFiltresSenseRecarregar();
+  }
+  vistaActualHash = clauVista;
+  if (h === "meu" && !usuariActual) { mostrarLogin(); return; }
+
+  document.querySelectorAll("nav button[data-v]").forEach(b => {
+    const actiu = b.dataset.v === h || (b.dataset.v === "perfil" && h.startsWith("usuari-"));
+    b.classList.toggle("actiu", actiu);
+  });
+
+  const esCatalegOLlista = h === "cataleg" || h === "meu";
+  document.querySelector(".barra").style.display = esCatalegOLlista ? "flex" : "none";
+  document.getElementById("resum").style.display = h === "meu" ? "flex" : "none";
+  document.getElementById("filtre-estat").style.display = h === "meu" ? "inline-block" : "none";
+
+  if (h.startsWith("xapa-")) return mostrarFitxaXapa(h.replace("xapa-", ""));
+  if (h.startsWith("usuari-")) {
+    const parts = h.replace("usuari-", "").split("/");
+    return mostrarPerfil(parts[0], parts[1] || "tinc");
+  }
+  if (h === "estadistiques") return mostrarEstadistiques();
+  if (h.startsWith("marques-")) return mostrarMarquesCategoria(parseInt(h.replace("marques-", "")));
+  if (h === "config") { if (!usuariActual) return mostrarLogin(); return mostrarConfiguracio(); }
+  if (h === "admin-nova") { if (!esAdmin) { location.hash = "cataleg"; return; } return mostrarAdminNovaXapa(); }
+  if (h === "admin-gestio") { if (!esAdmin) { location.hash = "cataleg"; return; } return mostrarAdminGestio(); }
+  carregarCataleg(h === "meu");
+}
+
+function navega(v){ location.hash = v; }
+
+async function carregarResum(){
+  if (!usuariActual){ document.getElementById("resum").innerHTML = ""; return; }
+  const { data } = await sb.from("v_resum_usuari").select("*").eq("usuari_id", usuariActual.id).maybeSingle();
+  const r = document.getElementById("resum");
+  const estatActual = document.getElementById("filtre-estat").value;
+  r.innerHTML = `
+    <button class="resum-chip ${estatActual==='tinc'?'actiu':''}" onclick="filtrarDesDeResum('tinc')">Tinc: ${data?.total_tinc || 0}</button>
+    <button class="resum-chip ${estatActual==='repetida'?'actiu':''}" onclick="filtrarDesDeResum('repetida')">Repetides: ${data?.total_repetides || 0}</button>
+    <button class="resum-chip ${estatActual==='busco'?'actiu':''}" onclick="filtrarDesDeResum('busco')">Busco: ${data?.total_busco || 0}</button>
+  `;
+}
+
+function filtrarDesDeResum(estat){
+  if (location.hash !== "#meu") location.hash = "meu";
+  const sel = document.getElementById("filtre-estat");
+  sel.value = sel.value === estat ? "" : estat;
+  carregarCataleg(true);
+}
+
+async function obtenirTotCataleg(nomesMeu, categoriaId){
+  const PAGE = 1000;
+  let from = 0;
+  let tots = [];
+  while (true){
+    let q = sb.from("v_cataleg_usuari").select("*").order("marca").order("id");
+    if (nomesMeu) q = q.not("estat", "is", null);
+    if (categoriaId != null) q = q.eq("categoria_id", categoriaId);
+    const { data, error } = await q.range(from, from + PAGE - 1);
+    if (error) return { data: null, error };
+    const lot = data || [];
+    tots = tots.concat(lot);
+    if (lot.length < PAGE) break;
+    from += PAGE;
+  }
+  return { data: tots, error: null };
+}
+
+async function carregarCataleg(nomesMeu){
+  document.getElementById("main").innerHTML = '<p class="buit">Carregant...</p>';
+  const { data, error } = await obtenirTotCataleg(nomesMeu, null);
+  if (error){
+    document.getElementById("main").innerHTML = `<p class="buit">Error carregant: ${error.message}</p>`;
+    return;
+  }
+  dades = data || [];
+  if (nomesMeu) await carregarResum();
+  else document.getElementById("resum").innerHTML = "";
+  if (!nomesMeu && !marcaPreseleccionada){
+    modeExplorar = "noves";
+  }
+  if (marcaPreseleccionada){
+    document.getElementById("filtre-marca").value = marcaPreseleccionada;
+    marcaPreseleccionada = null;
+  }
+  reiniciarLlista();
+}
+
+let marcaPreseleccionada = null;
+function anarACatalegAmbMarca(marca){
+  marcaPreseleccionada = marca;
+  navega("cataleg");
+}
+
+function netejaSelect(id){
+  document.getElementById(id).value = "";
+  reiniciarLlista();
+}
+
+function hiHaFiltresActius(){
+  const terme = (document.getElementById("cerca")?.value || "").trim();
+  const cat = document.getElementById("filtre-categoria")?.value || "";
+  const marca = document.getElementById("filtre-marca")?.value || "";
+  const estat = document.getElementById("filtre-estat")?.value || "";
+  return Boolean(terme || cat || marca || estat);
+}
+
+function canviaModeExplorar(nouMode){
+  modeExplorar = nouMode;
+  reiniciarLlista();
+}
+
+function reiniciarLlista(){
+  const terme = document.getElementById("cerca").value.toLowerCase().trim();
+  const cat = document.getElementById("filtre-categoria").value;
+  const marca = document.getElementById("filtre-marca").value;
+  const estat = document.getElementById("filtre-estat").value;
+  const esExplorar = (location.hash.replace("#", "") || "cataleg") === "cataleg";
+
+  dadesFiltrades = dades.filter(x =>
+    (!terme || `${x.codi} ${x.marca} ${x.nom_edicio || ""}`.toLowerCase().includes(terme)) &&
+    (!cat || x.categoria === cat) &&
+    (!marca || x.marca === marca) &&
+    (!estat || x.estat === estat)
+  );
+
+  if (esExplorar && !hiHaFiltresActius() && modeExplorar !== "tot"){
+    pintarAparadorExplorar();
+    return;
+  }
+
+  mostrats = 0;
+  pintarLot(true);
+}
+
+function mostraAleatoria(n){
+  const ambImatge = dades.filter(x => x.imatge_url);
+  const pool = ambImatge.length >= n ? ambImatge : dades;
+  const copia = pool.slice();
+  for (let i = copia.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [copia[i], copia[j]] = [copia[j], copia[i]];
+  }
+  return copia.slice(0, n);
+}
+
+function pintarAparadorExplorar(){
+  if (observerScroll) observerScroll.disconnect();
+  const main = document.getElementById("main");
+  const noves = [...dades]
+    .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0) || (b.id - a.id))
+    .slice(0, 12);
+  const descoberta = mostraAleatoria(6);
+
+  const llistaPrincipal = modeExplorar === "aleatories" ? mostraAleatoria(12) : noves;
+  const titolPrincipal = modeExplorar === "aleatories" ? "Descobriment aleatori" : "Últimes incorporacions";
+  const subPrincipal = modeExplorar === "aleatories"
+    ? "Una selecció canviant de xapes del catàleg"
+    : "Les xapes afegides més recentment";
+
+  main.innerHTML = `
+    <section class="hero-explorar">
+      <div>
+        <h2>Aparador de Xapes de Cava</h2>
+        <p>${dades.length} xapes catalogades · Fes servir el cercador o els filtres per explorar tot el fons.</p>
+      </div>
+      <div class="hero-accions">
+        <button class="chip-accio ${modeExplorar==='noves'?'actiu':''}" onclick="canviaModeExplorar('noves')">Més noves</button>
+        <button class="chip-accio ${modeExplorar==='aleatories'?'actiu':''}" onclick="canviaModeExplorar('aleatories')">Aleatòries</button>
+        <button class="chip-accio" onclick="canviaModeExplorar('tot')">Veure tot el catàleg</button>
+      </div>
+    </section>
+
+    <section class="seccio-aparador">
+      <div class="seccio-cap">
+        <h3>${titolPrincipal}</h3>
+        <span>${subPrincipal}</span>
+      </div>
+      <div class="grid">${llistaPrincipal.map(fitxaXapa).join("")}</div>
+    </section>
+
+    ${modeExplorar === "noves" ? `
+    <section class="seccio-aparador">
+      <div class="seccio-cap">
+        <h3>Per descobrir</h3>
+        <span>Selecció aleatòria d'una fila</span>
+      </div>
+      <div class="grid">${descoberta.map(fitxaXapa).join("")}</div>
+    </section>` : ""}
+  `;
+}
+
+function pintarLot(reinicia){
+  const main = document.getElementById("main");
+  if (!dadesFiltrades.length){
+    main.innerHTML = '<p class="buit">No hi ha xapes per mostrar.</p>';
+    return;
+  }
+
+  mostrats = Math.min(dadesFiltrades.length, mostrats + MIDA_LOT);
+  const subllista = dadesFiltrades.slice(0, mostrats);
+
+  const grups = {};
+  subllista.forEach(x => (grups[x.marca || "Sense marca"] ||= []).push(x));
+
+  const hiHaMes = mostrats < dadesFiltrades.length;
+  main.innerHTML = Object.keys(grups).sort().map(m => `
+    <div class="grup">
+      <h2>${m}</h2>
+      <div class="grid">${grups[m].map(fitxaXapa).join("")}</div>
+    </div>`).join("") + `
+    <div id="scroll-sentinel" class="sentinel">
+      ${hiHaMes ? `Mostrant ${mostrats} de ${dadesFiltrades.length} xapes · Fes scroll per carregar-ne 20 més` : `Mostrant totes les ${dadesFiltrades.length} xapes`}
+    </div>`;
+
+  if (observerScroll) observerScroll.disconnect();
+  if (hiHaMes) {
+    observerScroll = new IntersectionObserver(entries => {
+      if (entries[0].isIntersecting) {
+        observerScroll.disconnect();
+        pintarLot(false);
+      }
+    }, { rootMargin: "200px" });
+    const sent = document.getElementById("scroll-sentinel");
+    if (sent) observerScroll.observe(sent);
+  }
+}
+
+function renderCercle(imatgeUrl, marca, codi){
+  const altText = marca || codi || "Xapa";
+  const fallback = marca || codi || "—";
+  if (imatgeUrl) {
+    return `<img referrerpolicy="no-referrer" src="${imatgeUrl}" alt="${altText}" onerror="this.remove();this.parentNode.textContent='${fallback.replace(/'/g,"\\'")}'">`;
+  }
+  return fallback;
+}
+
+function fitxaXapa(x){
+  return `
+    <div class="xapa" onclick="location.hash='xapa-${x.id}'">
+      <div class="cercle">${renderCercle(x.imatge_url, x.marca, x.codi)}</div>
+      <div class="marca-nom">${x.marca || "Sense marca"}</div>
+      <div class="codi">${x.codi}${x.num_variant > 1 ? " ·v" + x.num_variant : ""}</div>
+      ${usuariActual ? `
+      <div class="estats" onclick="event.stopPropagation()">
+        <button class="b-tinc ${(x.estat==='tinc'||x.estat==='repetida')?'on':''}" title="Tinc" onclick="marcarUnitats(${x.id}, x=>x.estat==='tinc'?0:1)"></button>
+        <button class="b-rep ${x.estat==='repetida'?'on':''}" title="Repetida" onclick="marcarUnitats(${x.id}, x=>x.estat==='repetida'?1:2)"></button>
+        <button class="b-busco ${x.estat==='busco'?'on':''}" title="Busco" onclick="marcarInteres(${x.id},'busco')"></button>
+        <button class="b-no ${x.estat==='no_interessa'?'on':''}" title="No interessa" onclick="marcarInteres(${x.id},'no_interessa')"></button>
+      </div>` : ""}
+    </div>`;
+}
+
+async function marcarUnitats(xapaId, calc){
+  if (!usuariActual) return;
+  const x = dades.find(d => d.id === xapaId);
+  const unitats = calc(x);
+  await sb.from("usuari_xapes").upsert(
+    { usuari_id: usuariActual.id, xapa_id: xapaId, unitats, interes: null },
+    { onConflict: "usuari_id,xapa_id" }
+  );
+  await carregarCataleg(location.hash.replace("#", "") === "meu");
+}
+
+async function marcarInteres(xapaId, interes){
+  if (!usuariActual) return;
+  const x = dades.find(d => d.id === xapaId);
+  const nou = x.estat === interes ? null : interes;
+  await sb.from("usuari_xapes").upsert(
+    { usuari_id: usuariActual.id, xapa_id: xapaId, unitats: 0, interes: nou },
+    { onConflict: "usuari_id,xapa_id" }
+  );
+  await carregarCataleg(location.hash.replace("#", "") === "meu");
+}
+
+async function mostrarFitxaXapa(id){
+  const main = document.getElementById("main");
+  main.innerHTML = '<p class="buit">Carregant fitxa...</p>';
+  const { data: x, error } = await sb.from("v_cataleg_usuari").select("*").eq("id", id).maybeSingle();
+  if (error || !x){ main.innerHTML = '<p class="buit">No s\'ha trobat la xapa.</p>'; return; }
+  const { data: comptadors } = await sb.from("v_comptadors_xapa").select("*").eq("xapa_id", id).maybeSingle();
+  const { data: usuaris } = await sb.from("v_usuaris_per_xapa").select("*").eq("xapa_id", id);
+  window._usuarisXapaActual = usuaris || [];
+
+  const nTinc = comptadors?.n_tinc || 0;
+  const nRep = comptadors?.n_repetida || 0;
+  const nBusco = comptadors?.n_busco || 0;
+
+  main.innerHTML = `
+    <div class="detall">
+      <button class="chip" onclick="history.back()">&larr; Tornar</button>
+      <div class="fila">
+        <div class="fitxa-img">${x.imatge_url ? `<img referrerpolicy="no-referrer" src="${x.imatge_url}" alt="${x.marca || x.codi}" onerror="this.remove()">` : (x.marca || x.codi)}</div>
+        <div style="flex:1;min-width:220px">
+          <h2>${x.marca || "Sense marca"}${x.codi ? " — " + x.codi : ""}${x.nom_edicio ? " (" + x.nom_edicio + ")" : ""}</h2>
+          <dl class="camps">
+            <dt>Tipus</dt><dd>${x.categoria || "—"}</dd>
+            <dt>Marca</dt><dd>${x.marca || "—"}</dd>
+            <dt>Codi</dt><dd>${x.codi || "—"}</dd>
+            <dt>Any d'expedició</dt><dd>${x.any_expedicio || "—"}</dd>
+            <dt>País d'origen</dt><dd>${x.pais_origen || "—"}</dd>
+            <dt>Informació</dt><dd>${x.descripcio || x.notes || "—"}</dd>
+            ${x.url_externa ? `<dt>Enllaç extern</dt><dd><a href="${x.url_externa}" target="_blank" rel="noopener">${x.url_externa}</a></dd>` : ""}
+          </dl>
+        </div>
+      </div>
+
+      ${usuariActual ? `
+      <h3>La meva informació</h3>
+      <div class="unitats-ctrl">
+        <button onclick="canviUnitats(${x.id}, -1)">−</button>
+        <span>Unitats: <strong id="num-unitats">${x.unitats || 0}</strong></span>
+        <button onclick="canviUnitats(${x.id}, 1)">+</button>
+      </div>
+      <div>
+        <span class="chip ${x.interes==='busco'?'on':''}" onclick="marcarInteresFitxa(${x.id},'busco')">La busco</span>
+        <span class="chip ${x.interes==='no_interessa'?'off-on':''}" onclick="marcarInteresFitxa(${x.id},'no_interessa')">No m'interessa</span>
+      </div>
+      <textarea id="comentaris-personal" rows="2" placeholder="Comentaris personals...">${x.usuari_comentaris || ""}</textarea>
+      <button class="chip" onclick="desarComentari(${x.id})">Desar comentari</button>
+      ` : `<p class="buit">Inicia sessió per marcar aquesta xapa a la teva col·lecció.</p>`}
+
+      <h3>Qui la té i qui la busca</h3>
+      <div class="perfil-stats">
+        <button class="stat-link" onclick="mostrarUsuarisXapa('tinc')">La tenen: <strong>${nTinc}</strong></button>
+        <button class="stat-link" onclick="mostrarUsuarisXapa('repetida')">La tenen repetida: <strong>${nRep}</strong></button>
+        <button class="stat-link" onclick="mostrarUsuarisXapa('busco')">La busquen: <strong>${nBusco}</strong></button>
+      </div>
+      <ul class="posseidors" id="llista-usuaris-xapa"></ul>
+    </div>`;
+}
+
+function mostrarUsuarisXapa(estat){
+  const llista = (window._usuarisXapaActual || []).filter(u => u.estat === estat || (estat === "tinc" && u.estat === "repetida"));
+  document.getElementById("llista-usuaris-xapa").innerHTML = llista.length
+    ? llista.map(u => `<li><a href="#usuari-${u.usuari_id}/tinc">${u.nom_usuari || "usuari"}</a>${estat !== "busco" ? " — " + u.unitats + " unitat(s)" : ""}</li>`).join("")
+    : '<li class="buit">Ningú (visible) en aquesta categoria.</li>';
+}
+
+async function canviUnitats(xapaId, delta){
+  const actuals = parseInt(document.getElementById("num-unitats").textContent) || 0;
+  const noves = Math.max(0, actuals + delta);
+  await sb.from("usuari_xapes").upsert(
+    { usuari_id: usuariActual.id, xapa_id: xapaId, unitats: noves, interes: noves > 0 ? null : undefined },
+    { onConflict: "usuari_id,xapa_id" }
+  );
+  mostrarFitxaXapa(xapaId);
+}
+
+async function marcarInteresFitxa(xapaId, interes){
+  await sb.from("usuari_xapes").upsert(
+    { usuari_id: usuariActual.id, xapa_id: xapaId, unitats: 0, interes },
+    { onConflict: "usuari_id,xapa_id" }
+  );
+  mostrarFitxaXapa(xapaId);
+}
+
+async function desarComentari(xapaId){
+  const text = document.getElementById("comentaris-personal").value;
+  await sb.from("usuari_xapes").upsert(
+    { usuari_id: usuariActual.id, xapa_id: xapaId, comentaris: text },
+    { onConflict: "usuari_id,xapa_id" }
+  );
+}
+
+async function mostrarPerfil(usuariId, tipusActiu){
+  const main = document.getElementById("main");
+  main.innerHTML = '<p class="buit">Carregant perfil...</p>';
+
+  const { data: perfil } = await sb.from("perfils").select("*").eq("id", usuariId).maybeSingle();
+  const { data: coleccio, error } = await sb.from("v_cataleg_de_usuari").select("*").eq("usuari_id", usuariId).order("marca");
+  if (error){
+    main.innerHTML = `<p class="buit">Error: ${error.message}</p>`;
+    return;
+  }
+
+  const items = coleccio || [];
+  const xapesTinc = items.filter(x => (x.unitats || 0) >= 1 || x.estat === "tinc" || x.estat === "repetida");
+  const xapesRepetides = items.filter(x => (x.unitats || 0) >= 2 || x.estat === "repetida");
+  const xapesBusco = items.filter(x => x.interes === "busco" || x.estat === "busco");
+
+  const llistes = { tinc: xapesTinc, repetides: xapesRepetides, busco: xapesBusco };
+  const titols = { tinc: "Xapes que té", repetides: "Xapes repetides", busco: "Xapes que busca" };
+
+  let encreuaments = null;
+  if (usuariActual && usuariActual.id !== usuariId){
+    encreuaments = await calcularEncreuaments(usuariId);
+    llistes.busco_rep_seva = encreuaments.buscoITeRepetida;
+    llistes.ell_busca_rep_meva = encreuaments.buscaITincRepetida;
+    llistes.em_falta_rep_seva = encreuaments.emFaltaITeRepetida;
+    llistes.li_falta_rep_meva = encreuaments.liFaltaITincRepetida;
+    titols.busco_rep_seva = "Jo la busco i ell/a la té repetida";
+    titols.ell_busca_rep_meva = "Ell/a la busca i jo la tinc repetida";
+    titols.em_falta_rep_seva = "Em falta i ell/a la té repetida";
+    titols.li_falta_rep_meva = "Li falta i jo la tinc repetida";
+  }
+
+  const seleccionada = llistes[tipusActiu] ? tipusActiu : "tinc";
+  const llistaActual = llistes[seleccionada];
+  const dataRegistre = perfil?.created_at ? new Date(perfil.created_at).toLocaleDateString("ca-ES") : "—";
+
+  main.innerHTML = `
+    <div class="detall">
+      <button class="chip" onclick="history.back()">&larr; Tornar</button>
+      <div class="fila">
+        <div class="fitxa-img">${perfil?.avatar_url ? `<img referrerpolicy="no-referrer" src="${perfil.avatar_url}" alt="${perfil.nom_usuari || ""}" onerror="this.remove()">` : (perfil?.nom_usuari || "?")}</div>
+        <div style="flex:1;min-width:220px">
+          <h2>${perfil?.nom_usuari || "Usuari"}</h2>
+          <dl class="camps">
+            <dt>Nom</dt><dd>${[perfil?.nom, perfil?.cognoms].filter(Boolean).join(" ") || "—"}</dd>
+            <dt>Ubicació</dt><dd>${perfil?.ubicacio || "—"}</dd>
+            <dt>Membre des de</dt><dd>${dataRegistre}</dd>
+            <dt>Biografia</dt><dd>${perfil?.bio || "—"}</dd>
+          </dl>
+        </div>
+      </div>
+
+      <div class="perfil-stats">
+        <a class="stat-link ${seleccionada==='tinc'?'actiu':''}" href="#usuari-${usuariId}/tinc">Xapes que té: <strong>${xapesTinc.length}</strong></a>
+        <a class="stat-link ${seleccionada==='repetides'?'actiu':''}" href="#usuari-${usuariId}/repetides">Repetides: <strong>${xapesRepetides.length}</strong></a>
+        <a class="stat-link ${seleccionada==='busco'?'actiu':''}" href="#usuari-${usuariId}/busco">Busca: <strong>${xapesBusco.length}</strong></a>
+      </div>
+
+      ${encreuaments ? `
+      <h3>Possibles intercanvis amb tu</h3>
+      <div class="perfil-stats">
+        <a class="stat-link ${seleccionada==='busco_rep_seva'?'actiu':''}" href="#usuari-${usuariId}/busco_rep_seva">Jo la busco i té repetida: <strong>${encreuaments.buscoITeRepetida.length}</strong></a>
+        <a class="stat-link ${seleccionada==='ell_busca_rep_meva'?'actiu':''}" href="#usuari-${usuariId}/ell_busca_rep_meva">La busca i tinc repetida: <strong>${encreuaments.buscaITincRepetida.length}</strong></a>
+        <a class="stat-link ${seleccionada==='em_falta_rep_seva'?'actiu':''}" href="#usuari-${usuariId}/em_falta_rep_seva">Em falta i té repetida: <strong>${encreuaments.emFaltaITeRepetida.length}</strong></a>
+        <a class="stat-link ${seleccionada==='li_falta_rep_meva'?'actiu':''}" href="#usuari-${usuariId}/li_falta_rep_meva">Li falta i tinc repetida: <strong>${encreuaments.liFaltaITincRepetida.length}</strong></a>
+      </div>` : ""}
+
+      <h3>${titols[seleccionada]} (${llistaActual.length})</h3>
+      <div class="grid">
+        ${llistaActual.map(x => `
+          <div class="xapa" onclick="location.hash='xapa-${x.xapa_id || x.id}'">
+            <div class="cercle">${renderCercle(x.imatge_url, x.marca, x.codi)}</div>
+            <div class="marca-nom">${x.marca || "Sense marca"}</div>
+          </div>`).join("") || '<p class="buit">No hi ha xapes en aquesta secció.</p>'}
+      </div>
+    </div>`;
+}
+
+async function calcularEncreuaments(targetId){
+  const [{ data: meus }, { data: dEll }] = await Promise.all([
+    sb.from("usuari_xapes").select("xapa_id,estat").eq("usuari_id", usuariActual.id),
+    sb.from("v_usuaris_per_xapa").select("xapa_id,estat").eq("usuari_id", targetId)
+  ]);
+  const meuMap = new Map((meus || []).map(r => [r.xapa_id, r.estat]));
+  const ellMap = new Map((dEll || []).map(r => [r.xapa_id, r.estat]));
+  const te = (m, id) => m.get(id) === "tinc" || m.get(id) === "repetida";
+  const rep = (m, id) => m.get(id) === "repetida";
+  const busca = (m, id) => m.get(id) === "busco";
+  const tots = new Set([...meuMap.keys(), ...ellMap.keys()]);
+
+  const idsBuscoRep = [...tots].filter(id => busca(meuMap, id) && rep(ellMap, id));
+  const idsBuscaRepMeva = [...tots].filter(id => busca(ellMap, id) && rep(meuMap, id));
+  const idsEmFaltaRep = [...tots].filter(id => !te(meuMap, id) && rep(ellMap, id));
+  const idsLiFaltaRep = [...tots].filter(id => !te(ellMap, id) && rep(meuMap, id));
+
+  const totsIds = [...new Set([...idsBuscoRep, ...idsBuscaRepMeva, ...idsEmFaltaRep, ...idsLiFaltaRep])];
+  const { data: infoXapes } = totsIds.length
+    ? await sb.from("v_cataleg_usuari").select("id,codi,marca,imatge_url").in("id", totsIds)
+    : { data: [] };
+  const infoMap = new Map((infoXapes || []).map(x => [x.id, x]));
+  const aGraella = ids => ids.map(id => infoMap.get(id)).filter(Boolean)
+    .map(x => ({ xapa_id: x.id, codi: x.codi, marca: x.marca, imatge_url: x.imatge_url }));
+
+  return {
+    buscoITeRepetida: aGraella(idsBuscoRep),
+    buscaITincRepetida: aGraella(idsBuscaRepMeva),
+    emFaltaITeRepetida: aGraella(idsEmFaltaRep),
+    liFaltaITincRepetida: aGraella(idsLiFaltaRep)
+  };
+}
+
+async function cercarUsuaris(){
+  const terme = document.getElementById("cerca-usuari").value.trim();
+  const cont = document.getElementById("resultats-usuari");
+  if (terme.length < 2){ cont.innerHTML = ""; return; }
+  const { data } = await sb.from("perfils").select("id,nom_usuari").ilike("nom_usuari", `%${terme}%`).limit(8);
+  cont.innerHTML = (data || []).length ? `
+    <div style="position:absolute;background:var(--card);border:1px solid var(--border);border-radius:6px;padding:.3rem;z-index:20;min-width:180px">
+      ${data.map(p => `<div style="padding:.35rem .55rem;cursor:pointer" onclick="location.hash='usuari-${p.id}/tinc';document.getElementById('resultats-usuari').innerHTML=''">${p.nom_usuari}</div>`).join("")}
+    </div>` : "";
+}
+
+async function mostrarConfiguracio(){
+  const main = document.getElementById("main");
+  const { data: p } = await sb.from("perfils").select("*").eq("id", usuariActual.id).maybeSingle();
+  main.innerHTML = `
+    <div class="detall">
+      <h2>Configuració del perfil</h2>
+      <p id="config-msg" style="color:var(--accent)"></p>
+      <label style="font-size:.85rem;color:var(--muted)">Nom d'usuari (per fer login)</label>
+      <input id="cfg-nom-usuari" value="${p?.nom_usuari || ""}" placeholder="Nom d'usuari">
+      <label style="font-size:.85rem;color:var(--muted)">Nom</label>
+      <input id="cfg-nom" value="${p?.nom || ""}" placeholder="Nom">
+      <label style="font-size:.85rem;color:var(--muted)">Cognoms</label>
+      <input id="cfg-cognoms" value="${p?.cognoms || ""}" placeholder="Cognoms">
+      <label style="font-size:.85rem;color:var(--muted)">Ubicació</label>
+      <input id="cfg-ubicacio" value="${p?.ubicacio || ""}" placeholder="Ciutat, país...">
+      <label style="font-size:.85rem;color:var(--muted)">URL imatge de perfil</label>
+      <input id="cfg-avatar" value="${p?.avatar_url || ""}" placeholder="https://...">
+      <label style="font-size:.85rem;color:var(--muted)">Biografia</label>
+      <textarea id="cfg-bio" rows="3" placeholder="Explica alguna cosa sobre tu...">${p?.bio || ""}</textarea>
+      <button class="btn-primari" onclick="desarConfiguracio()">Desar canvis</button>
+    </div>`;
+}
+
+async function desarConfiguracio(){
+  const canvis = {
+    nom_usuari: document.getElementById("cfg-nom-usuari").value.trim() || null,
+    nom: document.getElementById("cfg-nom").value.trim() || null,
+    cognoms: document.getElementById("cfg-cognoms").value.trim() || null,
+    avatar_url: document.getElementById("cfg-avatar").value.trim() || null,
+    bio: document.getElementById("cfg-bio").value.trim() || null,
+    ubicacio: document.getElementById("cfg-ubicacio").value.trim() || null
+  };
+  const { error } = await sb.from("perfils").update(canvis).eq("id", usuariActual.id);
+  document.getElementById("config-msg").textContent = error ? error.message : "Canvis desats.";
+}
+
+async function mostrarAdminNovaXapa(){
+  const main = document.getElementById("main");
+  const { data: cats } = await sb.from("categories").select("id,nom").order("ordre");
+  const { data: marques } = await sb.from("marques").select("id,nom,categoria_id").order("nom");
+  main.innerHTML = `
+    <div class="detall">
+      <h2>Afegir xapa nova</h2>
+      <p style="font-size:.8rem;color:var(--muted)">Els camps amb * són obligatoris.</p>
+      <p id="admin-msg" style="color:var(--accent)"></p>
+      <label style="font-size:.85rem;color:var(--muted)">Tipus / categoria *</label>
+      <select id="n-categoria">${(cats||[]).map(c=>`<option value="${c.id}">${c.nom}</option>`).join("")}</select>
+      <label style="font-size:.85rem;color:var(--muted)">Marca existent *</label>
+      <select id="n-marca-existent">
+        <option value="">— Crear una marca nova —</option>
+        ${(marques||[]).map(m=>`<option value="${m.id}">${m.nom}</option>`).join("")}
+      </select>
+      <label style="font-size:.85rem;color:var(--muted)">Nom de la marca nova * (si has triat "Crear una marca nova")</label>
+      <input id="n-marca-nova" placeholder="Nom de la marca">
+      <label style="font-size:.85rem;color:var(--muted)">Codi *</label>
+      <input id="n-codi" placeholder="Codi de catàleg">
+      <label style="font-size:.85rem;color:var(--muted)">Nom d'edició (opcional)</label>
+      <input id="n-edicio" placeholder="Nom propi de la xapa">
+      <label style="font-size:.85rem;color:var(--muted)">Any d'expedició</label>
+      <input id="n-any" type="number" placeholder="Any">
+      <label style="font-size:.85rem;color:var(--muted)">País d'origen</label>
+      <input id="n-pais" placeholder="País">
+      <label style="font-size:.85rem;color:var(--muted)">Diàmetre (mm)</label>
+      <input id="n-diametre" type="number" step="0.1" placeholder="Diàmetre">
+      <label style="font-size:.85rem;color:var(--muted)">Color predominant</label>
+      <input id="n-color" placeholder="Color">
+      <label style="font-size:.85rem;color:var(--muted)">URL imatge</label>
+      <input id="n-imatge" placeholder="https://...">
+      <label style="font-size:.85rem;color:var(--muted)">URL externa (xapes.net, etc.)</label>
+      <input id="n-url-ext" placeholder="https://...">
+      <label style="font-size:.85rem;color:var(--muted)">Informació / notes</label>
+      <textarea id="n-notes" rows="3" placeholder="Descripció, variants, etc."></textarea>
+      <button class="btn-primari" onclick="desarNovaXapa()">Afegir xapa</button>
+    </div>`;
+}
+
+async function desarNovaXapa(){
+  const msgEl = document.getElementById("admin-msg");
+  const categoriaId = parseInt(document.getElementById("n-categoria").value);
+  let marcaId = document.getElementById("n-marca-existent").value;
+  const marcaNova = document.getElementById("n-marca-nova").value.trim();
+
+  if (!marcaId && marcaNova){
+    const { data: m, error: errM } = await sb.from("marques")
+      .insert({ nom: marcaNova, categoria_id: categoriaId })
+      .select("id").single();
+    if (errM){ msgEl.textContent = errM.message; return; }
+    marcaId = m.id;
+  }
+  if (!marcaId){ msgEl.textContent = "Cal triar una marca existent o escriure'n una de nova."; return; }
+
+  const codi = document.getElementById("n-codi").value.trim();
+  if (!codi){ msgEl.textContent = "El codi és obligatori."; return; }
+
+  const { error } = await sb.from("xapes").insert({
+    codi,
+    categoria_id: categoriaId,
+    marca_id: marcaId,
+    nom_edicio: document.getElementById("n-edicio").value.trim() || null,
+    any_expedicio: document.getElementById("n-any").value ? parseInt(document.getElementById("n-any").value) : null,
+    pais_origen: document.getElementById("n-pais").value.trim() || null,
+    diametre_mm: document.getElementById("n-diametre").value ? parseFloat(document.getElementById("n-diametre").value) : null,
+    color_predominant: document.getElementById("n-color").value.trim() || null,
+    imatge_url: document.getElementById("n-imatge").value.trim() || null,
+    url_externa: document.getElementById("n-url-ext").value.trim() || null,
+    notes: document.getElementById("n-notes").value.trim() || null,
+    creat_per: usuariActual.id
+  });
+  msgEl.textContent = error ? error.message : "Xapa afegida correctament.";
+  if (!error){
+    document.querySelectorAll("#main input, #main textarea").forEach(i => i.value = "");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+}
+
+async function mostrarAdminGestio(){
+  const main = document.getElementById("main");
+  main.innerHTML = `
+    <div class="detall">
+      <h2>Gestionar xapes</h2>
+      <input id="admin-cerca" placeholder="Cerca per codi o marca..." oninput="filtrarAdminGestio()">
+      <div id="admin-llista" style="margin-top:.8rem">Carregant...</div>
+    </div>`;
+  const { data } = await sb.from("v_cataleg_usuari").select("*").order("marca");
+  window._admGestioDades = data || [];
+  filtrarAdminGestio();
+}
+
+function filtrarAdminGestio(){
+  const terme = (document.getElementById("admin-cerca")?.value || "").toLowerCase();
+  const llista = (window._admGestioDades || []).filter(x =>
+    !terme || `${x.codi} ${x.marca}`.toLowerCase().includes(terme)
+  ).slice(0, 50);
+  document.getElementById("admin-llista").innerHTML = llista.map(x => `
+    <div class="xapa" style="display:inline-flex;flex-direction:row;align-items:center;gap:.6rem;width:auto;margin:.3rem;padding:.5rem .8rem;cursor:default">
+      <span>${x.codi} — ${x.marca || "Sense marca"}</span>
+      <button class="chip" onclick="editarXapaAdmin(${x.id})">Editar</button>
+    </div>`).join("") || '<p class="buit">Cap resultat.</p>';
+}
+
+async function editarXapaAdmin(id){
+  const main = document.getElementById("main");
+  const { data: x } = await sb.from("xapes").select("*").eq("id", id).single();
+  const { data: cats } = await sb.from("categories").select("id,nom").order("ordre");
+  const { data: marques } = await sb.from("marques").select("id,nom").order("nom");
+  main.innerHTML = `
+    <div class="detall">
+      <button class="chip" onclick="navega('admin-gestio')">&larr; Tornar a la llista</button>
+      <h2>Editar xapa: ${x.codi}</h2>
+      <p id="admin-edit-msg" style="color:var(--accent)"></p>
+      <label style="font-size:.85rem;color:var(--muted)">Codi</label>
+      <input id="e-codi" value="${x.codi || ""}">
+      <label style="font-size:.85rem;color:var(--muted)">Tipus / categoria</label>
+      <select id="e-categoria">${(cats||[]).map(c=>`<option value="${c.id}" ${c.id===x.categoria_id?"selected":""}>${c.nom}</option>`).join("")}</select>
+      <label style="font-size:.85rem;color:var(--muted)">Marca</label>
+      <select id="e-marca">${(marques||[]).map(m=>`<option value="${m.id}" ${m.id===x.marca_id?"selected":""}>${m.nom}</option>`).join("")}</select>
+      <label style="font-size:.85rem;color:var(--muted)">Nom d'edició</label>
+      <input id="e-edicio" value="${x.nom_edicio || ""}">
+      <label style="font-size:.85rem;color:var(--muted)">Any d'expedició</label>
+      <input id="e-any" type="number" value="${x.any_expedicio || ""}">
+      <label style="font-size:.85rem;color:var(--muted)">País d'origen</label>
+      <input id="e-pais" value="${x.pais_origen || ""}">
+      <label style="font-size:.85rem;color:var(--muted)">Diàmetre (mm)</label>
+      <input id="e-diametre" type="number" step="0.1" value="${x.diametre_mm || ""}">
+      <label style="font-size:.85rem;color:var(--muted)">Color predominant</label>
+      <input id="e-color" value="${x.color_predominant || ""}">
+      <label style="font-size:.85rem;color:var(--muted)">URL imatge</label>
+      <input id="e-imatge" value="${x.imatge_url || ""}">
+      <label style="font-size:.85rem;color:var(--muted)">URL externa</label>
+      <input id="e-url-ext" value="${x.url_externa || ""}">
+      <label style="font-size:.85rem;color:var(--muted)">Informació / notes</label>
+      <textarea id="e-notes" rows="3">${x.notes || ""}</textarea>
+      <button class="btn-primari" onclick="desarEdicioXapa(${x.id})">Desar canvis</button>
+    </div>`;
+}
+
+async function desarEdicioXapa(id){
+  const { error } = await sb.from("xapes").update({
+    codi: document.getElementById("e-codi").value.trim(),
+    categoria_id: parseInt(document.getElementById("e-categoria").value),
+    marca_id: document.getElementById("e-marca").value,
+    nom_edicio: document.getElementById("e-edicio").value.trim() || null,
+    any_expedicio: document.getElementById("e-any").value ? parseInt(document.getElementById("e-any").value) : null,
+    pais_origen: document.getElementById("e-pais").value.trim() || null,
+    diametre_mm: document.getElementById("e-diametre").value ? parseFloat(document.getElementById("e-diametre").value) : null,
+    color_predominant: document.getElementById("e-color").value.trim() || null,
+    imatge_url: document.getElementById("e-imatge").value.trim() || null,
+    url_externa: document.getElementById("e-url-ext").value.trim() || null,
+    notes: document.getElementById("e-notes").value.trim() || null
+  }).eq("id", id);
+  document.getElementById("admin-edit-msg").textContent = error ? error.message : "Canvis desats.";
+  if (!error) window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+async function mostrarEstadistiques(){
+  const main = document.getElementById("main");
+  main.innerHTML = '<p class="buit">Carregant estadístiques...</p>';
+  const [{ count: nXapes }, { count: nMarques }, { count: nUsuaris }, { count: nTinc }] = await Promise.all([
+    sb.from("xapes").select("*", { count: "exact", head: true }),
+    sb.from("marques").select("*", { count: "exact", head: true }),
+    sb.from("perfils").select("*", { count: "exact", head: true }),
+    sb.from("usuari_xapes").select("*", { count: "exact", head: true }).in("estat", ["tinc", "repetida"])
+  ]);
+  main.innerHTML = `
+    <div class="detall">
+      <h2>Estadístiques</h2>
+      <div class="perfil-stats">
+        <div class="stat-link">Xapes al catàleg: <strong>${nXapes ?? 0}</strong></div>
+        <div class="stat-link">Marques: <strong>${nMarques ?? 0}</strong></div>
+        <div class="stat-link">Usuaris registrats: <strong>${nUsuaris ?? 0}</strong></div>
+        <div class="stat-link">Xapes marcades com a "tinc" (entre tothom): <strong>${nTinc ?? 0}</strong></div>
+      </div>
+    </div>`;
+}
+
+let _marquesCategoriaActual = { categoriaId: null, grups: [], lletra: "" };
+
+async function mostrarMarquesCategoria(categoriaId){
+  const main = document.getElementById("main");
+  main.innerHTML = '<p class="buit">Carregant...</p>';
+
+  const { data: categoria } = await sb.from("categories").select("nom").eq("id", categoriaId).maybeSingle();
+  const { data, error } = await obtenirTotCataleg(false, categoriaId);
+  if (error){ main.innerHTML = `<p class="buit">Error: ${error.message}</p>`; return; }
+
+  const grupsPerMarca = {};
+  (data || []).forEach(x => {
+    const nomMarca = x.marca || "Sense marca";
+    grupsPerMarca[nomMarca] ||= { marca: nomMarca, total: 0, coleccio: 0, repetides: 0, busco: 0, noInteressa: 0 };
+    const g = grupsPerMarca[nomMarca];
+    g.total++;
+    if (x.estat === "tinc" || x.estat === "repetida") g.coleccio++;
+    if (x.estat === "repetida") g.repetides++;
+    if (x.estat === "busco") g.busco++;
+    if (x.estat === "no_interessa") g.noInteressa++;
+  });
+  const grups = Object.values(grupsPerMarca).sort((a, b) => a.marca.localeCompare(b.marca));
+  _marquesCategoriaActual = { categoriaId, grups, lletra: "" };
+
+  const lletres = [...new Set(grups.map(g => g.marca[0]?.toUpperCase()))].sort();
+
+  main.innerHTML = `
+    <div class="detall">
+      <h2>${categoria?.nom || "Marques"}</h2>
+      <div class="alfabet" id="alfabet-marques">
+        <button onclick="filtrarMarquesPerLletra('')" class="actiu">Totes</button>
+        ${lletres.map(l => `<button onclick="filtrarMarquesPerLletra('${l}')">${l}</button>`).join("")}
+      </div>
+      <div id="taula-marques-contenidor"></div>
+    </div>`;
+  renderTaulaMarques();
+}
+
+function filtrarMarquesPerLletra(lletra){
+  _marquesCategoriaActual.lletra = lletra;
+  document.querySelectorAll("#alfabet-marques button").forEach(b => b.classList.toggle("actiu", b.textContent === (lletra || "Totes")));
+  renderTaulaMarques();
+}
+
+function renderTaulaMarques(){
+  const { grups, lletra, categoriaId } = _marquesCategoriaActual;
+  const llista = lletra ? grups.filter(g => g.marca[0]?.toUpperCase() === lletra) : grups;
+  document.getElementById("taula-marques-contenidor").innerHTML = `
+    <table class="taula-marques">
+      <thead><tr>
+        <th>Marca</th><th>Total</th><th>La meva col·lecció</th><th>Repetides</th><th>Busco</th><th>No interessa</th><th>Em falten</th>
+      </tr></thead>
+      <tbody>
+        ${llista.map(g => `
+          <tr onclick="anarACatalegAmbMarca('${g.marca.replace(/'/g, "\\'")}')" style="cursor:pointer">
+            <td>${g.marca}</td>
+            <td>${g.total}</td>
+            <td>${g.coleccio || "—"}</td>
+            <td>${g.repetides || "—"}</td>
+            <td>${g.busco || "—"}</td>
+            <td>${g.noInteressa || "—"}</td>
+            <td>${g.total - g.coleccio > 0 ? `<span class="badge-falten">${g.total - g.coleccio}</span>` : "✓"}</td>
+          </tr>`).join("") || `<tr><td colspan="7" class="buit">Cap marca amb aquesta lletra.</td></tr>`}
+      </tbody>
+    </table>`;
+}
+
+sb.auth.getSession().then(({ data: { session } }) => mostrarApp(!!session));
+</script>
+</body>
+</html>
