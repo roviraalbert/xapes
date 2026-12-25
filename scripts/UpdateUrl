@@ -1,0 +1,6 @@
+UPDATE public.xapes
+SET
+  imatge_url = 'https://img2.xapes.net/plk/52e36139bd73b_4fe608d670feb43ea39210a22b695a4a.jpg',
+  url_externa = 'https://www.xapes.net/ca/xapa/32368/autonomiques/cabre-sabate-m',
+  updated_at = NOW()
+WHERE codi = 'ACSE032368';
