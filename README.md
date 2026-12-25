@@ -1,3 +1,10 @@
-- [Guia d'instal·lació](backup_DB.json)
-- [Configuració principal](./config/settings.json)
-- [Fitxer pare](../LICENSE)
+Scripts:
+- AAA:
+  - [Crear xapes de marca ja creada](scripts/codi_crearxapesdemarcajacreada.txt)
+  - [Extreure dades i crear xapes de marca ja creada i NO actualitzar aquelles que ja existeixen a la DB](scripts/codi_extreureicrearxapesdemarcajacreada.txt)
+  - [Extreure dades i crear xapes de marca ja creada i SÍ actualitzar aquelles que ja existeixen a la DB](scripts/codi_extreureicrearxapesdemarcajacreadaONCONFLICTDOUPDATE.txt)
+  - [Extreure els codis totes les xapes visibles de la pàgina](scripts/codi_totes.txt)
+  - [Extreure la info dels codis incorporats a l'script](scripts/codi_xapaaxapa.txt)
+
+Altres:
+- [Backup:](backup_DB.json) Última versió de backup de la DB.
