@@ -1,0 +1,10 @@
+select jsonb_build_object(
+  'backup_dades', jsonb_build_object(
+    'xapes', (select jsonb_agg(x) from xapes x),
+    'marques', (select jsonb_agg(m) from marques m),
+    'categories', (select jsonb_agg(c) from categories c),
+    'perfils', (select jsonb_agg(p) from perfils p),
+    'usuari_xapes', (select jsonb_agg(u) from usuari_xapes u),
+    'exportat_el', now()
+  )
+) as backup;
