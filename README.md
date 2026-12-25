@@ -9,6 +9,8 @@ Scripts:
 
 - SQL:
   - [Crear xapes de marca ja creada](scripts/codi_crearxapesdemarcajacreada.txt)
+  - [Fer backup de la DB](scripts/FerBackup)
+  - [Actualitzar URLs d'un codi concret](scripts/UpdateUrl)
 
 Altres:
 - [Backup:](backup_DB.json) Última versió de backup de la DB.
