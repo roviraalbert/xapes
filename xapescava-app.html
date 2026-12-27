@@ -567,7 +567,7 @@ async function assegurarMarquesCarregades(){
   while (true){
     const { data: mLot, error } = await sb
       .from("marques")
-      .select("id,nom,categoria_id,tipus_do,any_fundacio,any_tancament,domicili_social,re_embotellador,pagina_web,descripcio")
+      .select("id,nom,categoria_id,tipus_do,any_fundacio,any_tancament,ubicacio,re_embotellador,pagina_web,descripcio")
       .order("nom")
       .range(fromM, fromM + 999);
     if (error) break;
@@ -594,7 +594,7 @@ function resumCurtMarca(m){
   const parts = [];
   if (m.tipus_do) parts.push(m.tipus_do);
   if (m.any_fundacio) parts.push(m.any_tancament ? `${m.any_fundacio}–${m.any_tancament}` : `des de ${m.any_fundacio}`);
-  if (m.domicili_social) parts.push(m.domicili_social);
+  if (m.ubicacio) parts.push(m.ubicacio);
   return parts.join(" · ");
 }
 
@@ -613,7 +613,7 @@ async function mostrarFitxaMarca(nomMarca, marcaId){
     ["Tipus / D.O.", m?.tipus_do],
     ["Any de fundació", m?.any_fundacio],
     ["Any de tancament", m?.any_tancament],
-    ["Ubicació", m?.domicili_social],
+    ["Ubicació", m?.ubicacio],
     ["R.E. embotellador", m?.re_embotellador],
     ["Pàgina web", m?.pagina_web ? `<a href="${m.pagina_web}" target="_blank" rel="noopener">${m.pagina_web}</a>` : null]
   ].filter(([, v]) => v !== null && v !== undefined && String(v).trim() !== "");
