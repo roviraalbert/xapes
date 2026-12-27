@@ -78,7 +78,18 @@ nav button.actiu{background:#fff;color:var(--accent)}
 .resum-chip:hover{border-color:var(--accent)}
 .resum-chip.actiu{background:var(--accent);color:#fff;border-color:var(--accent)}
 main{padding:0 1rem 2rem;max-width:1100px;margin:0 auto}
-.grup h2{border-bottom:2px solid var(--border);padding-bottom:.3rem;font-size:1.05rem}
+.grup{margin-top:1.1rem}
+.grup-cap{
+  display:flex;justify-content:space-between;align-items:baseline;gap:.75rem;flex-wrap:wrap;
+  border-bottom:2px solid var(--border);padding-bottom:.35rem;margin-bottom:.75rem
+}
+.grup-cap h2{margin:0;font-size:1.05rem}
+.grup-meta{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;font-size:.82rem;color:var(--muted)}
+.btn-info-marca{
+  background:var(--card);border:1px solid var(--border);color:var(--accent);
+  border-radius:999px;padding:.2rem .65rem;font-size:.78rem;cursor:pointer;font-weight:600
+}
+.btn-info-marca:hover{border-color:var(--accent);background:var(--bg)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:1rem}
 .grid-fila{grid-template-columns:repeat(6,minmax(130px,1fr))}
 @media(max-width:720px){.grid-fila{grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:minmax(135px,1fr);overflow-x:auto;padding-bottom:.35rem}}
@@ -185,6 +196,29 @@ textarea{
 .seccio-cap{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid var(--border);padding-bottom:.35rem;margin-bottom:.75rem}
 .seccio-cap h3{margin:0;font-size:1rem}
 .seccio-cap span{font-size:.8rem;color:var(--muted)}
+
+.modal-backdrop{
+  position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:60;
+  display:none;align-items:center;justify-content:center;padding:1rem
+}
+.modal-backdrop.obert{display:flex}
+.modal-caixa{
+  background:var(--card);color:var(--text);border:1px solid var(--border);
+  border-radius:14px;max-width:560px;width:100%;max-height:85vh;overflow-y:auto;
+  padding:1.25rem 1.35rem;box-shadow:0 16px 40px rgba(0,0,0,.28)
+}
+.modal-cap{display:flex;justify-content:space-between;align-items:flex-start;gap:.75rem}
+.modal-cap h2{margin:0;font-size:1.2rem;color:var(--accent)}
+.modal-tancar{
+  background:none;border:1px solid var(--border);color:var(--text);
+  border-radius:8px;padding:.25rem .55rem;cursor:pointer;font-size:.95rem
+}
+.marca-fitxa-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:.65rem;margin:.85rem 0}
+.marca-dada{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:.55rem .7rem}
+.marca-dada small{display:block;color:var(--muted);font-size:.74rem;text-transform:uppercase}
+.marca-dada strong{font-size:.92rem;font-weight:600}
+.marca-desc{margin:.75rem 0 0;line-height:1.5;font-size:.94rem}
+.modal-peu{display:flex;justify-content:flex-end;gap:.5rem;margin-top:1rem;flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -258,6 +292,20 @@ textarea{
   <main id="main"><p class="buit">Carregant...</p></main>
 </div>
 
+<div id="marca-modal" class="modal-backdrop" onclick="if(event.target===this)tancarModalMarca()">
+  <div class="modal-caixa" role="dialog" aria-modal="true" aria-labelledby="marca-modal-titol">
+    <div class="modal-cap">
+      <h2 id="marca-modal-titol">Fitxa de marca</h2>
+      <button type="button" class="modal-tancar" onclick="tancarModalMarca()" aria-label="Tancar">✕</button>
+    </div>
+    <div id="marca-modal-cos"></div>
+    <div class="modal-peu">
+      <button type="button" class="chip" id="marca-modal-filtrar">Veure xapes de la marca</button>
+      <button type="button" class="chip" onclick="tancarModalMarca()">Tancar</button>
+    </div>
+  </div>
+</div>
+
 <script>
 const SUPABASE_URL = "https://kvbeopgynanymlmugrvb.supabase.co";
 const SUPABASE_KEY = "sb_publishable_xlyA52KpOJKIXEU5wO4hww_BUtkSCEO";
@@ -266,6 +314,9 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const MIDA_LOT = 40;
 let dadesFiltrades = [];
 let mapaXapes = new Map();
+let mapaMarquesPerNom = new Map();
+let mapaMarquesPerId = new Map();
+let marquesCarregades = false;
 let ultimesIncorporacions = [];
 let aleatories = [];
 let offsetCarrega = 0;
@@ -275,7 +326,7 @@ let usuariActual = null;
 let esAdmin = false;
 let modeRegistre = false;
 let observerScroll = null;
-let modeExplorar = "noves"; // "noves" | "aleatories" | "tot"
+let modeExplorar = "noves";
 let vistaActualHash = null;
 
 function msg(t){ document.getElementById("msg").textContent = t; }
@@ -392,10 +443,89 @@ document.addEventListener("click", (e) => {
   const contM = document.getElementById("menu-marques");
   if (contM && !contM.contains(e.target)) document.getElementById("menu-marques-desplegable").style.display = "none";
 });
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") tancarModalMarca();
+});
 
 function navegaMeuPerfil(){
   if (!usuariActual) { mostrarLogin(); return; }
   location.hash = `usuari-${usuariActual.id}`;
+}
+
+async function assegurarMarquesCarregades(){
+  if (marquesCarregades) return;
+  let fromM = 0;
+  while (true){
+    const { data: mLot, error } = await sb
+      .from("marques")
+      .select("id,nom,categoria_id,tipus_do,any_fundacio,any_tancament,domicili_social,re_embotellador,pagina_web,descripcio")
+      .order("nom")
+      .range(fromM, fromM + 999);
+    if (error) break;
+    const arr = mLot || [];
+    for (const m of arr){
+      mapaMarquesPerId.set(m.id, m);
+      const clau = (m.nom || "").trim().toLowerCase();
+      if (clau && !mapaMarquesPerNom.has(clau)) mapaMarquesPerNom.set(clau, m);
+    }
+    if (arr.length < 1000) break;
+    fromM += 1000;
+  }
+  marquesCarregades = true;
+}
+
+function obtenirMarcaInfo(nomOrId){
+  if (nomOrId == null) return null;
+  if (typeof nomOrId === "number") return mapaMarquesPerId.get(nomOrId) || null;
+  return mapaMarquesPerNom.get(String(nomOrId).trim().toLowerCase()) || null;
+}
+
+function resumCurtMarca(m){
+  if (!m) return "";
+  const parts = [];
+  if (m.tipus_do) parts.push(m.tipus_do);
+  if (m.any_fundacio) parts.push(m.any_tancament ? `${m.any_fundacio}–${m.any_tancament}` : `des de ${m.any_fundacio}`);
+  if (m.domicili_social) parts.push(m.domicili_social);
+  return parts.join(" · ");
+}
+
+async function mostrarFitxaMarca(nomMarca, marcaId){
+  await assegurarMarquesCarregades();
+  let m = (marcaId != null ? mapaMarquesPerId.get(Number(marcaId)) : null) || obtenirMarcaInfo(nomMarca);
+  const modal = document.getElementById("marca-modal");
+  const titol = document.getElementById("marca-modal-titol");
+  const cos = document.getElementById("marca-modal-cos");
+  const btnFiltrar = document.getElementById("marca-modal-filtrar");
+
+  const nomMostrat = m?.nom || nomMarca || "Marca";
+  titol.textContent = nomMostrat;
+
+  const camps = [
+    ["Tipus / D.O.", m?.tipus_do],
+    ["Any de fundació", m?.any_fundacio],
+    ["Any de tancament", m?.any_tancament],
+    ["Domicili social", m?.domicili_social],
+    ["R.E. embotellador", m?.re_embotellador],
+    ["Pàgina web", m?.pagina_web ? `<a href="${m.pagina_web}" target="_blank" rel="noopener">${m.pagina_web}</a>` : null]
+  ].filter(([, v]) => v !== null && v !== undefined && String(v).trim() !== "");
+
+  cos.innerHTML = `
+    ${camps.length ? `
+      <div class="marca-fitxa-grid">
+        ${camps.map(([k, v]) => `<div class="marca-dada"><small>${k}</small><strong>${v}</strong></div>`).join("")}
+      </div>` : `<p class="buit" style="padding:.5rem 0">Encara no hi ha atributs estructurats confirmats per a aquesta marca.</p>`}
+    <p class="marca-desc">${m?.descripcio || "Sense descripció editorial registrada encara."}</p>
+  `;
+
+  btnFiltrar.onclick = () => {
+    tancarModalMarca();
+    anarACatalegAmbMarca(nomMostrat);
+  };
+  modal.classList.add("obert");
+}
+
+function tancarModalMarca(){
+  document.getElementById("marca-modal")?.classList.remove("obert");
 }
 
 let filtresCarregats = false;
@@ -412,20 +542,10 @@ async function carregarFiltres(){
        style="display:block;padding:.6rem .9rem;text-decoration:none;color:var(--text)">${c.nom}</a>
   `).join("");
 
-  let marques = [];
-  {
-    let fromM = 0;
-    while (true){
-      const { data: mLot } = await sb.from("marques").select("nom").order("nom").range(fromM, fromM + 999);
-      const arr = mLot || [];
-      marques = marques.concat(arr);
-      if (arr.length < 1000) break;
-      fromM += 1000;
-    }
-  }
+  await assegurarMarquesCarregades();
   const selMarca = document.getElementById("filtre-marca");
   selMarca.innerHTML = '<option value="">Totes les marques</option>';
-  const noms = [...new Set((marques || []).map(m => m.nom))];
+  const noms = [...new Set([...mapaMarquesPerId.values()].map(m => m.nom).filter(Boolean))].sort((a,b) => a.localeCompare(b));
   noms.forEach(n => selMarca.insertAdjacentHTML("beforeend", `<option value="${n}">${n}</option>`));
   filtresCarregats = true;
 }
@@ -500,8 +620,6 @@ function filtrarDesDeResum(estat){
   carregarCataleg(true);
 }
 
-// Conserva la carrega completa paginada nomes per a usos puntuals i acotats
-// (p.ex. les estadistiques per marca d'una sola categoria), mai per al cataleg sencer.
 async function obtenirTotCataleg(nomesMeu, categoriaId){
   const PAGE = 1000;
   let from = 0;
@@ -646,6 +764,7 @@ function construeixConsultaCataleg(nomesMeu){
 
 async function carregarSeguentPaginaCataleg(nomesMeu){
   if (!hiHaMesPagines) return;
+  await assegurarMarquesCarregades();
   const q = construeixConsultaCataleg(nomesMeu).range(offsetCarrega, offsetCarrega + MIDA_LOT - 1);
   const { data, error } = await q;
   if (error){
@@ -726,6 +845,7 @@ async function pintarAparadorExplorar(){
 
   const total = await obtenirTotalCataleg();
   await Promise.all([
+    assegurarMarquesCarregades(),
     (modeExplorar === "aleatories" || !aleatories.length) ? carregarAleatories(6) : Promise.resolve(aleatories),
     !ultimesIncorporacions.length ? carregarUltimesIncorporacions(12) : Promise.resolve(ultimesIncorporacions)
   ]);
@@ -787,11 +907,22 @@ function renderGraellaAcumulada(){
       </div>
     </section>` : "";
 
-  main.innerHTML = capcaleraAparador + Object.keys(grups).sort().map(m => `
+  main.innerHTML = capcaleraAparador + Object.keys(grups).sort().map(m => {
+    const infoMarca = obtenirMarcaInfo(m);
+    const resum = resumCurtMarca(infoMarca);
+    const mEsc = m.replace(/'/g, "\\'");
+    return `
     <div class="grup">
-      <h2>${m}</h2>
+      <div class="grup-cap">
+        <h2>${m}</h2>
+        <div class="grup-meta">
+          ${resum ? `<span>${resum}</span>` : ""}
+          ${infoMarca ? `<button type="button" class="btn-info-marca" onclick="event.stopPropagation();mostrarFitxaMarca('${mEsc}', ${infoMarca.id})">Info marca</button>` : ""}
+        </div>
+      </div>
       <div class="grid">${grups[m].map(fitxaXapa).join("")}</div>
-    </div>`).join("") + `
+    </div>`;
+  }).join("") + `
     <div id="scroll-sentinel" class="sentinel">
       ${hiHaMesPagines ? `Mostrant ${dadesFiltrades.length} xapes · Fes scroll per carregar-ne més` : `Mostrant totes les ${dadesFiltrades.length} xapes`}
     </div>`;
@@ -884,6 +1015,7 @@ async function marcarInteres(xapaId, interes){
 async function mostrarFitxaXapa(id){
   const main = document.getElementById("main");
   main.innerHTML = '<p class="buit">Carregant fitxa...</p>';
+  await assegurarMarquesCarregades();
   const { data: x, error } = await sb.from("v_cataleg_usuari").select("*").eq("id", id).maybeSingle();
   if (error || !x){ main.innerHTML = '<p class="buit">No s\'ha trobat la xapa.</p>'; return; }
   const { data: comptadors } = await sb.from("v_comptadors_xapa").select("*").eq("xapa_id", id).maybeSingle();
@@ -893,6 +1025,8 @@ async function mostrarFitxaXapa(id){
   const nTinc = comptadors?.n_tinc || 0;
   const nRep = comptadors?.n_repetida || 0;
   const nBusco = comptadors?.n_busco || 0;
+  const infoMarca = obtenirMarcaInfo(x.marca);
+  const marcaEsc = (x.marca || "").replace(/'/g, "\\'");
 
   main.innerHTML = `
     <div class="detall">
@@ -903,10 +1037,9 @@ async function mostrarFitxaXapa(id){
           <h2>${x.marca || "Sense marca"}${x.codi ? " — " + x.codi : ""}${x.nom_edicio ? " (" + x.nom_edicio + ")" : ""}</h2>
           <dl class="camps">
             <dt>Tipus</dt><dd>${x.categoria || "—"}</dd>
-            <dt>Marca</dt><dd>${x.marca || "—"}</dd>
+            <dt>Marca</dt><dd>${x.marca ? `<a href="#" onclick="event.preventDefault();mostrarFitxaMarca('${marcaEsc}', ${infoMarca?.id ?? 'null'})">${x.marca}</a>` : "—"}</dd>
             <dt>Codi</dt><dd>${x.codi || "—"}</dd>
             <dt>Any d'expedició</dt><dd>${x.any_expedicio || "—"}</dd>
-            <dt>País d'origen</dt><dd>${x.pais_origen || "—"}</dd>
             <dt>Informació</dt><dd>${x.descripcio || x.notes || "—"}</dd>
             ${x.url_externa ? `<dt>Enllaç extern</dt><dd><a href="${x.url_externa}" target="_blank" rel="noopener">${x.url_externa}</a></dd>` : ""}
           </dl>
@@ -1153,8 +1286,6 @@ async function mostrarAdminNovaXapa(){
       <input id="n-edicio" placeholder="Nom propi de la xapa">
       <label style="font-size:.85rem;color:var(--muted)">Any d'expedició</label>
       <input id="n-any" type="number" placeholder="Any">
-      <label style="font-size:.85rem;color:var(--muted)">País d'origen</label>
-      <input id="n-pais" placeholder="País">
       <label style="font-size:.85rem;color:var(--muted)">Diàmetre (mm)</label>
       <input id="n-diametre" type="number" step="0.1" placeholder="Diàmetre">
       <label style="font-size:.85rem;color:var(--muted)">Color predominant</label>
@@ -1193,7 +1324,6 @@ async function desarNovaXapa(){
     marca_id: marcaId,
     nom_edicio: document.getElementById("n-edicio").value.trim() || null,
     any_expedicio: document.getElementById("n-any").value ? parseInt(document.getElementById("n-any").value) : null,
-    pais_origen: document.getElementById("n-pais").value.trim() || null,
     diametre_mm: document.getElementById("n-diametre").value ? parseFloat(document.getElementById("n-diametre").value) : null,
     color_predominant: document.getElementById("n-color").value.trim() || null,
     imatge_url: document.getElementById("n-imatge").value.trim() || null,
@@ -1203,6 +1333,7 @@ async function desarNovaXapa(){
   });
   msgEl.textContent = error ? error.message : "Xapa afegida correctament.";
   if (!error){
+    marquesCarregades = false;
     document.querySelectorAll("#main input, #main textarea").forEach(i => i.value = "");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -1260,8 +1391,6 @@ async function editarXapaAdmin(id){
       <input id="e-edicio" value="${x.nom_edicio || ""}">
       <label style="font-size:.85rem;color:var(--muted)">Any d'expedició</label>
       <input id="e-any" type="number" value="${x.any_expedicio || ""}">
-      <label style="font-size:.85rem;color:var(--muted)">País d'origen</label>
-      <input id="e-pais" value="${x.pais_origen || ""}">
       <label style="font-size:.85rem;color:var(--muted)">Diàmetre (mm)</label>
       <input id="e-diametre" type="number" step="0.1" value="${x.diametre_mm || ""}">
       <label style="font-size:.85rem;color:var(--muted)">Color predominant</label>
@@ -1283,7 +1412,6 @@ async function desarEdicioXapa(id){
     marca_id: document.getElementById("e-marca").value,
     nom_edicio: document.getElementById("e-edicio").value.trim() || null,
     any_expedicio: document.getElementById("e-any").value ? parseInt(document.getElementById("e-any").value) : null,
-    pais_origen: document.getElementById("e-pais").value.trim() || null,
     diametre_mm: document.getElementById("e-diametre").value ? parseFloat(document.getElementById("e-diametre").value) : null,
     color_predominant: document.getElementById("e-color").value.trim() || null,
     imatge_url: document.getElementById("e-imatge").value.trim() || null,
@@ -1321,8 +1449,11 @@ async function mostrarMarquesCategoria(categoriaId){
   const main = document.getElementById("main");
   main.innerHTML = '<p class="buit">Carregant...</p>';
 
-  const { data: categoria } = await sb.from("categories").select("nom").eq("id", categoriaId).maybeSingle();
-  const { data, error } = await obtenirTotCataleg(false, categoriaId);
+  const [{ data: categoria }, { data, error }] = await Promise.all([
+    sb.from("categories").select("nom").eq("id", categoriaId).maybeSingle(),
+    obtenirTotCataleg(false, categoriaId),
+    assegurarMarquesCarregades()
+  ]);
   if (error){ main.innerHTML = `<p class="buit">Error: ${error.message}</p>`; return; }
 
   const grupsPerMarca = {};
@@ -1360,24 +1491,29 @@ function filtrarMarquesPerLletra(lletra){
 }
 
 function renderTaulaMarques(){
-  const { grups, lletra, categoriaId } = _marquesCategoriaActual;
+  const { grups, lletra } = _marquesCategoriaActual;
   const llista = lletra ? grups.filter(g => g.marca[0]?.toUpperCase() === lletra) : grups;
   document.getElementById("taula-marques-contenidor").innerHTML = `
     <table class="taula-marques">
       <thead><tr>
-        <th>Marca</th><th>Total</th><th>La meva col·lecció</th><th>Repetides</th><th>Busco</th><th>No interessa</th><th>Em falten</th>
+        <th>Marca</th><th>Info</th><th>Total</th><th>La meva col·lecció</th><th>Repetides</th><th>Busco</th><th>No interessa</th><th>Em falten</th>
       </tr></thead>
       <tbody>
-        ${llista.map(g => `
-          <tr onclick="anarACatalegAmbMarca('${g.marca.replace(/'/g, "\\'")}')" style="cursor:pointer">
+        ${llista.map(g => {
+          const infoMarca = obtenirMarcaInfo(g.marca);
+          const mEsc = g.marca.replace(/'/g, "\\'");
+          return `
+          <tr onclick="anarACatalegAmbMarca('${mEsc}')" style="cursor:pointer">
             <td>${g.marca}</td>
+            <td onclick="event.stopPropagation()">${infoMarca ? `<button type="button" class="btn-info-marca" onclick="mostrarFitxaMarca('${mEsc}', ${infoMarca.id})">Fitxa</button>` : "—"}</td>
             <td>${g.total}</td>
             <td>${g.coleccio || "—"}</td>
             <td>${g.repetides || "—"}</td>
             <td>${g.busco || "—"}</td>
             <td>${g.noInteressa || "—"}</td>
             <td>${g.total - g.coleccio > 0 ? `<span class="badge-falten">${g.total - g.coleccio}</span>` : "✓"}</td>
-          </tr>`).join("") || `<tr><td colspan="7" class="buit">Cap marca amb aquesta lletra.</td></tr>`}
+          </tr>`;
+        }).join("") || `<tr><td colspan="8" class="buit">Cap marca amb aquesta lletra.</td></tr>`}
       </tbody>
     </table>`;
 }
