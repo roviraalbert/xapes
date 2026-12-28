@@ -1,4 +1,4 @@
-name: Actualitzar empremtes visuals
+name: Actualitzar fitxes visuals
 
 on:
   schedule:
@@ -36,4 +36,4 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           LIMIT: ${{ inputs.limit || '2000' }}
-        run: python scripts/actualitzar_empremtes.py
+        run: python scripts/actualitzar_fitxes_visuals.py
