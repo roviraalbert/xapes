@@ -237,12 +237,11 @@ textarea{
   border:1.5px solid #c92a2a;background:var(--bg);color:var(--text);font-size:.95rem
 }
 
-/* --- Redisseny visual integrat: conserva l'estructura i la lògica Supabase originals --- */
+/* --- Redisseny visual integrat --- */
 :root{--bg:#f6f1eb;--card:#ffffff;--text:#292522;--muted:#77706a;--accent:#861b3d;--border:#e7ded5;--shadow:0 8px 26px rgba(58,30,24,.07)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1c1918;--card:#292523;--text:#f2ece7;--muted:#b7aaa2;--border:#403936}}
 :root[data-theme="dark"]{--bg:#1c1918;--card:#292523;--text:#f2ece7;--muted:#b7aaa2;--border:#403936}
 body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5}
-/* Capçalera i controls recuperen les dimensions i tipografia de la versió original */
 header{padding:.8rem 1rem;gap:.5rem;box-shadow:none}
 header h1{font-size:1.15rem;letter-spacing:normal;white-space:normal}
 nav{gap:.35rem}nav button{padding:.3rem .8rem;border-radius:16px;border-color:rgba(255,255,255,.5);transition:background .18s,border-color .18s,transform .18s}
@@ -271,8 +270,7 @@ main{max-width:1360px;padding:0 clamp(1rem,3vw,2rem) 3rem}
 .fitxa-placa{display:flex;flex-direction:column;align-items:center;gap:.55rem;flex-shrink:0}
 .fitxa-placa .estats{margin:0;padding:.12rem 0 0;gap:.35rem}
 .fitxa-placa .estats button{width:23px;height:23px;border-radius:6px;opacity:.38;transition:opacity .15s,transform .15s;border:1px solid rgba(0,0,0,.12)}
-.fitxa-placa .estats button:hover{transform:scale(1.08);opacity:.8}
-.fitxa-placa .estats button.on{opacity:1;box-shadow:0 0 0 2px var(--card),0 0 0 3px currentColor}
+.fitxa-placa .estats button:hover{transform:scale(1.08);opacity:.8}.fitxa-placa .estats button.on{opacity:1;box-shadow:0 0 0 2px var(--card),0 0 0 3px currentColor}
 .chip,.chip-accio,.stat-link,.btn-info-marca{border-radius:9px;transition:background .15s,border-color .15s}
 .hero-explorar{border-radius:16px;padding:1.35rem 1.5rem;box-shadow:var(--shadow)}
 #auth-box{border-radius:16px;box-shadow:var(--shadow);padding:1.7rem}
@@ -284,7 +282,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 @media(max-width:820px){.grid-fila,.grid-2files{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:720px){header{align-items:flex-start}header h1{width:100%}nav{width:100%;overflow-x:auto;flex-wrap:nowrap;padding-bottom:.15rem}nav button{white-space:nowrap}.barra{padding-top:.8rem}.barra #cerca{flex-basis:100%}.grid-fila{grid-auto-columns:minmax(135px,1fr)}.grid-2files{grid-template-columns:repeat(2,minmax(0,1fr))}main{padding-bottom:2rem}}
 
-/* Ajustos de la tercera iteració: filtres originals, hero compacte i graella fluida */
 .barra{
   max-width:1360px;
   padding:.8rem clamp(1rem,3vw,2rem);
@@ -317,7 +314,27 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 @media(max-width:520px){.grid-aparador{grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}.hero-explorar{align-items:flex-start}.hero-accions{width:100%}.chip-accio{font-size:.78rem}}
 @media(max-width:720px){.barra{padding:.8rem 1rem}.barra #cerca{flex-basis:auto}}
 
-
+.vis-controls{display:flex;gap:.65rem;flex-wrap:wrap;align-items:center;margin:.85rem 0}
+.vis-progres{position:relative;width:100%;height:10px;border-radius:999px;background:var(--border);overflow:hidden;margin:.6rem 0 1rem}
+.vis-progres > div{
+  position:relative;height:100%;width:0%;border-radius:999px;
+  background:var(--accent);
+  transition:width .42s cubic-bezier(.22,1,.36,1);
+  overflow:hidden
+}
+.vis-progres.activa > div::after{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(90deg,transparent 0%,rgba(255,255,255,.32) 50%,transparent 100%);
+  animation:vis-lliscament 1.15s infinite linear
+}
+@keyframes vis-lliscament{
+  0%{transform:translateX(-100%)}
+  100%{transform:translateX(100%)}
+}
+.vis-resultats{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.8rem}
+@media(max-width:960px){.vis-resultats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:560px){.vis-resultats{grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}}
+.vis-score{font-size:.75rem;font-weight:700;color:var(--accent)}
 </style>
 </head>
 <body>
@@ -351,6 +368,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
         <button onclick="toggleMenuMarques()" style="background:none;border:1px solid rgba(255,255,255,.5);color:#fff;padding:.3rem .8rem;border-radius:16px;cursor:pointer">Marques ▾</button>
         <div id="menu-marques-desplegable" style="display:none;position:absolute;left:0;top:120%;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.15);min-width:200px;z-index:30;overflow:hidden"></div>
       </div>
+      <button data-v="identificador" onclick="navega('identificador')">Identificador de plaques</button>
       <button id="nav-admin-nova" data-v="admin-nova" onclick="navega('admin-nova')" style="display:none">Afegir placa</button>
       <button id="nav-admin-gestio" data-v="admin-gestio" onclick="navega('admin-gestio')" style="display:none">Gestionar plaques</button>
       <button id="entrar-nav" onclick="mostrarLogin()">Iniciar sessió</button>
@@ -430,6 +448,7 @@ let modeExplorar = "noves";
 let vistaActualHash = null;
 let idPeticioCataleg = 0;
 let _timeoutCerca = null;
+let _visCancelToken = 0;
 
 function debounceReiniciarLlista(){
   clearTimeout(_timeoutCerca);
@@ -695,6 +714,7 @@ function enrutar(){
   document.getElementById("resum").style.display = h === "meu" ? "flex" : "none";
   document.getElementById("filtre-estat").style.display = h === "meu" ? "inline-block" : "none";
 
+  if (h === "identificador") return mostrarIdentificadorPlaques();
   if (h.startsWith("xapa-")) return mostrarFitxaXapa(h.replace("xapa-", ""));
   if (h.startsWith("usuari-")) {
     const parts = h.replace("usuari-", "").split("/");
@@ -709,6 +729,226 @@ function enrutar(){
 }
 
 function navega(v){ location.hash = v; }
+
+function mostrarIdentificadorPlaques(){
+  if (observerScroll) observerScroll.disconnect();
+  document.getElementById("resum").innerHTML = "";
+  const main = document.getElementById("main");
+  main.innerHTML = `
+    <div class="detall">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap">
+        <h2 style="margin:0">Identificador de plaques</h2>
+        <button type="button" class="chip" onclick="navega('cataleg')">← Tornar al catàleg</button>
+      </div>
+      <p style="color:var(--muted);margin:.4rem 0 0;font-size:.9rem">
+        Puja o fes una foto d'una placa per trobar les coincidències més semblants del catàleg.
+      </p>
+      <div class="vis-controls">
+        <input id="vis-file" type="file" accept="image/*" capture="environment" onchange="executarCercaVisual(this.files?.[0])">
+        <button type="button" class="chip" onclick="cancelarCercaVisual()">Aturar</button>
+      </div>
+      <div id="vis-estat" style="font-size:.86rem;color:var(--muted)">Selecciona una imatge per començar.</div>
+      <div class="vis-progres" id="vis-progres-wrap"><div id="vis-barra"></div></div>
+      <div id="vis-resultats" class="vis-resultats"></div>
+    </div>`;
+}
+
+function actualitzaBarraVisual(pct, activa = true){
+  const wrap = document.getElementById("vis-progres-wrap");
+  const barra = document.getElementById("vis-barra");
+  if (!wrap || !barra) return;
+  wrap.classList.toggle("activa", activa);
+  barra.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+}
+
+function calcularFitxaVisualDesDeImg(img){
+  const size = 64;
+  const c = document.createElement("canvas");
+  c.width = size; c.height = size;
+  const ctx = c.getContext("2d");
+  const sw = img.naturalWidth || img.width || size;
+  const sh = img.naturalHeight || img.height || size;
+  const crop = Math.min(sw, sh) * 0.86;
+  const sx = (sw - crop) / 2;
+  const sy = (sh - crop) / 2;
+  ctx.drawImage(img, sx, sy, crop, crop, 0, 0, size, size);
+
+  const data = ctx.getImageData(0, 0, size, size).data;
+  const hist = new Array(27).fill(0);
+  let totalPx = 0;
+  const gris = new Float32Array(size * size);
+  for (let i = 0, p = 0; i < data.length; i += 4, p++){
+    const a = data[i + 3];
+    if (a < 20){ gris[p] = 128; continue; }
+    const r = data[i], g = data[i + 1], b = data[i + 2];
+    const br = Math.min(2, Math.floor(r / 86));
+    const bg = Math.min(2, Math.floor(g / 86));
+    const bb = Math.min(2, Math.floor(b / 86));
+    hist[br * 9 + bg * 3 + bb]++;
+    totalPx++;
+    gris[p] = 0.299 * r + 0.587 * g + 0.114 * b;
+  }
+  if (totalPx > 0) for (let i = 0; i < hist.length; i++) hist[i] /= totalPx;
+
+  const grid = [];
+  const step = size / 8;
+  for (let gy = 0; gy < 8; gy++){
+    for (let gx = 0; gx < 8; gx++){
+      let sum = 0, cnt = 0;
+      for (let y = Math.floor(gy * step); y < Math.floor((gy + 1) * step); y++){
+        for (let x = Math.floor(gx * step); x < Math.floor((gx + 1) * step); x++){
+          sum += gris[y * size + x]; cnt++;
+        }
+      }
+      grid.push((sum / Math.max(1, cnt)) / 255);
+    }
+  }
+  return { hist, grid };
+}
+
+function similitudFitxaVisual(a, b){
+  if (!a || !b || !a.hist || !b.hist || !a.grid || !b.grid) return 0;
+  let histSim = 0;
+  for (let i = 0; i < 27; i++) histSim += Math.min(a.hist[i] || 0, b.hist[i] || 0);
+  let diff = 0;
+  for (let i = 0; i < 64; i++) diff += Math.abs((a.grid[i] || 0) - (b.grid[i] || 0));
+  const gridSim = Math.max(0, 1 - diff / 64);
+  return histSim * 0.45 + gridSim * 0.55;
+}
+
+async function carregarFitxesVisuals(token, totalEstimat){
+  const PAGE = 1000;
+  let from = 0;
+  const mapa = new Map();
+  while (true){
+    if (token !== _visCancelToken) return { mapa: null, error: null };
+    const { data, error } = await sb
+      .from("xapes_fitxes_visuals")
+      .select("xapa_id,hist,grid")
+      .order("xapa_id", { ascending: true })
+      .range(from, from + PAGE - 1);
+    if (error) return { mapa: null, error };
+    const lot = data || [];
+    for (const r of lot){
+      if (r && r.xapa_id != null && Array.isArray(r.hist) && Array.isArray(r.grid)){
+        mapa.set(Number(r.xapa_id), { hist: r.hist, grid: r.grid });
+      }
+    }
+    const pctCarrega = totalEstimat > 0
+      ? Math.min(55, 12 + (mapa.size / totalEstimat) * 43)
+      : Math.min(55, 18 + (from / PAGE) * 12);
+    actualitzaBarraVisual(pctCarrega, true);
+    if (lot.length < PAGE) break;
+    from += PAGE;
+  }
+  return { mapa, error: null };
+}
+
+async function obtenirMetadadesPerIds(ids){
+  const perId = new Map();
+  const LOTE = 500;
+  for (let i = 0; i < ids.length; i += LOTE){
+    const chunk = ids.slice(i, i + LOTE);
+    const { data, error } = await sb
+      .from("v_cataleg_usuari")
+      .select("id,codi,marca,nom_edicio,imatge_url")
+      .in("id", chunk);
+    if (!error && data){
+      for (const row of data) perId.set(Number(row.id), row);
+    }
+  }
+  return perId;
+}
+
+function cancelarCercaVisual(){
+  _visCancelToken++;
+  actualitzaBarraVisual(0, false);
+  const estat = document.getElementById("vis-estat");
+  if (estat) estat.textContent = "Identificació aturada.";
+}
+
+async function executarCercaVisual(file){
+  if (!file) return;
+  const token = ++_visCancelToken;
+  const estat = document.getElementById("vis-estat");
+  const cont = document.getElementById("vis-resultats");
+
+  if (cont) cont.innerHTML = "";
+  actualitzaBarraVisual(6, true);
+  if (estat) estat.textContent = "Analitzant la imatge...";
+
+  try {
+    const urlObj = URL.createObjectURL(file);
+    const imgPujada = new Image();
+    await new Promise((res, rej) => {
+      imgPujada.onload = res;
+      imgPujada.onerror = () => rej(new Error("No s'ha pogut llegir la imatge."));
+      imgPujada.src = urlObj;
+    });
+    const fitxaPujada = calcularFitxaVisualDesDeImg(imgPujada);
+    URL.revokeObjectURL(urlObj);
+
+    if (token !== _visCancelToken) return;
+    actualitzaBarraVisual(14, true);
+    if (estat) estat.textContent = "Carregant el catàleg visual...";
+
+    const totalCataleg = await obtenirTotalCataleg();
+    const { mapa: fitxes, error } = await carregarFitxesVisuals(token, totalCataleg);
+    if (token !== _visCancelToken) return;
+    if (error){
+      actualitzaBarraVisual(0, false);
+      if (estat) estat.textContent = "No s'ha pogut completar la cerca.";
+      return;
+    }
+    if (!fitxes || !fitxes.size){
+      actualitzaBarraVisual(0, false);
+      if (estat) estat.textContent = "No hi ha fitxes visuals disponibles.";
+      return;
+    }
+
+    if (estat) estat.textContent = "Comparant plaques...";
+    const entrades = [...fitxes.entries()];
+    const scores = [];
+    const pas = Math.max(1, Math.floor(entrades.length / 40));
+
+    for (let i = 0; i < entrades.length; i++){
+      if (token !== _visCancelToken) return;
+      const [xapaId, fitxa] = entrades[i];
+      scores.push({ xapaId, score: similitudFitxaVisual(fitxaPujada, fitxa) });
+      if (i % pas === 0 || i === entrades.length - 1){
+        const pct = 58 + ((i + 1) / entrades.length) * 37;
+        actualitzaBarraVisual(pct, true);
+        await new Promise(r => requestAnimationFrame(r));
+      }
+    }
+
+    scores.sort((a, b) => b.score - a.score);
+    const topScores = scores.slice(0, 14);
+    const metaMap = await obtenirMetadadesPerIds(topScores.map(s => s.xapaId));
+    if (token !== _visCancelToken) return;
+
+    const top = topScores.map(s => ({
+      score: s.score,
+      x: metaMap.get(s.xapaId) || { id: s.xapaId, marca: "Sense marca", codi: String(s.xapaId), imatge_url: null }
+    }));
+
+    actualitzaBarraVisual(100, false);
+    if (estat) estat.textContent = "Coincidències trobades:";
+    if (cont){
+      cont.innerHTML = top.map(({ x, score }) => `
+        <div class="xapa" onclick="location.hash='xapa-${x.id}'">
+          <div class="cercle">${renderCercle(x.imatge_url, x.marca, x.codi)}</div>
+          <div class="vis-score">${Math.round(score * 100)}% semblança</div>
+          <div class="marca-nom">${x.marca || "Sense marca"}</div>
+          <div class="codi">${x.codi || ""}</div>
+        </div>
+      `).join("");
+    }
+  } catch {
+    actualitzaBarraVisual(0, false);
+    if (estat) estat.textContent = "No s'ha pogut processar la imatge.";
+  }
+}
 
 async function carregarResum(){
   if (!usuariActual){ document.getElementById("resum").innerHTML = ""; return; }
@@ -820,7 +1060,6 @@ async function carregarAleatories(n){
       .limit(180);
     if (!error) files = data || [];
   } else {
-    // Mostreig puntual aleatori per tot el catàleg per evitar blocs contigus d'una mateixa marca
     const idsRandom = new Set();
     const intents = numMostres * 3;
     for (let i = 0; i < intents && idsRandom.size < numMostres; i++){
@@ -855,7 +1094,6 @@ async function carregarAleatories(n){
     [files[i], files[j]] = [files[j], files[i]];
   }
 
-  // Agrupem per marca i agafem com a màxim 1 xapa per marca a la primera passada
   const perMarca = new Map();
   for (const x of files){
     const clau = (x.marca || `id-${x.id}`).trim().toLowerCase();
@@ -1035,17 +1273,6 @@ async function pintarAparadorExplorar(){
       <div class="grid grid-aparador">${aleatories.slice(0, 8).map(fitxaXapa).join("")}</div>
     </section>` : ""}
   `;
-}
-
-function ordreMinimGrup(items){
-  let minOrd = Infinity;
-  for (const x of items){
-    if (x.ordre_extern !== null && x.ordre_extern !== undefined){
-      const n = Number(x.ordre_extern);
-      if (!Number.isNaN(n) && n < minOrd) minOrd = n;
-    }
-  }
-  return minOrd;
 }
 
 function renderGraellaAcumulada(){
@@ -1286,14 +1513,6 @@ async function marcarEstatFitxa(xapaId, estat){
     { onConflict: "usuari_id,xapa_id" }
   );
   if (error) { console.error(error); return; }
-  mostrarFitxaXapa(xapaId);
-}
-
-async function marcarInteresFitxa(xapaId, interes){
-  await sb.from("usuari_xapes").upsert(
-    { usuari_id: usuariActual.id, xapa_id: xapaId, unitats: 0, interes },
-    { onConflict: "usuari_id,xapa_id" }
-  );
   mostrarFitxaXapa(xapaId);
 }
 
@@ -1741,7 +1960,6 @@ function renderTaulaMarques(){
     </table>`;
 }
 
-
 function obrirModalEliminarCompte(){
   const modal = document.getElementById("eliminar-compte-modal");
   const input = document.getElementById("input-confirmar-eliminar");
@@ -1778,10 +1996,8 @@ async function executarEliminacioCompte(){
   if (btn) btn.disabled = true;
   if (msgEl) msgEl.textContent = "Eliminant el compte...";
 
-  // Intentem primer RPC per eliminar completament l'usuari (inclòs auth.users si està configurat)
   const { error: errRpc } = await sb.rpc("eliminar_compte_propi");
   if (errRpc){
-    // Fallback: esborrem dades d'usuari i perfil si no existeix la RPC
     await sb.from("usuari_xapes").delete().eq("usuari_id", usuariActual.id);
     const { error: errPerfil } = await sb.from("perfils").delete().eq("id", usuariActual.id);
     if (errPerfil){
