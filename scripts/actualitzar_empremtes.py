@@ -30,7 +30,7 @@ def fetch_all(table: str, select_cols: str, not_null_col: str | None = None):
     return rows
 
 
-def calcular_empremta_pil(img: Image.Image) -> dict:
+def calcular_fitxa_visual_pil(img: Image.Image) -> dict:
     img = img.convert("RGBA")
     sw, sh = img.size
     size = 64
@@ -88,16 +88,16 @@ def descarregar_imatge(url: str, intents: int = 3) -> Image.Image:
 
 def obtenir_pendents(limit: int):
     xapes = fetch_all("xapes", "id,imatge_url,updated_at", not_null_col="imatge_url")
-    emps = fetch_all("xapes_empremtes", "xapa_id,updated_at,imatge_url_processada")
-    mapa_emp = {e["xapa_id"]: e for e in emps}
+    fitxes = fetch_all("xapes_fitxes_visuals", "xapa_id,updated_at,imatge_url_processada")
+    mapa_fitxes = {f["xapa_id"]: f for f in fitxes}
 
     pendents = []
     for x in xapes:
-        e = mapa_emp.get(x["id"])
+        f = mapa_fitxes.get(x["id"])
         if (
-            not e
-            or e.get("imatge_url_processada") != x["imatge_url"]
-            or (x.get("updated_at") and e.get("updated_at") and x["updated_at"] > e["updated_at"])
+            not f
+            or f.get("imatge_url_processada") != x["imatge_url"]
+            or (x.get("updated_at") and f.get("updated_at") and x["updated_at"] > f["updated_at"])
         ):
             pendents.append(x)
             if len(pendents) >= limit:
@@ -116,11 +116,11 @@ def main():
         url = x["imatge_url"]
         try:
             img = descarregar_imatge(url)
-            emp = calcular_empremta_pil(img)
+            fitxa = calcular_fitxa_visual_pil(img)
             lot.append({
                 "xapa_id": x["id"],
-                "hist": emp["hist"],
-                "grid": emp["grid"],
+                "hist": fitxa["hist"],
+                "grid": fitxa["grid"],
                 "imatge_url_processada": url,
             })
             ok += 1
@@ -129,11 +129,11 @@ def main():
             print(f"Error xapa {x['id']} ({url}): {exc}")
 
         if len(lot) >= 100:
-            sb.table("xapes_empremtes").upsert(lot, on_conflict="xapa_id").execute()
+            sb.table("xapes_fitxes_visuals").upsert(lot, on_conflict="xapa_id").execute()
             lot = []
 
     if lot:
-        sb.table("xapes_empremtes").upsert(lot, on_conflict="xapa_id").execute()
+        sb.table("xapes_fitxes_visuals").upsert(lot, on_conflict="xapa_id").execute()
 
     print(f"Finalitzat. OK={ok}, Errors={errors}")
 
