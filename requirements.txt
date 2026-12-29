@@ -1,6 +1,0 @@
-numpy
-requests
-torch
-pillow
-supabase
-transformers
