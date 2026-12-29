@@ -1,0 +1,47 @@
+name: Generar embeddings visuals
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_items:
+        description: "Màxim de plaques per execució"
+        required: false
+        default: "1500"
+      start_after_id:
+        description: "ID inicial (buit per usar checkpoint)"
+        required: false
+        default: ""
+
+jobs:
+  embeddings:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Restaurar checkpoint
+        uses: actions/cache@v4
+        with:
+          path: .cache/embeddings_checkpoint.json
+          key: emb-ckpt-${{ github.run_id }}
+          restore-keys: |
+            emb-ckpt-
+
+      - name: Instal·lar dependències
+        run: pip install -r requirements.txt
+
+      - name: Generar embeddings per lots
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          ARGS="--batch-size 64 --max-items ${{ inputs.max_items }} --max-seconds 960 --checkpoint .cache/embeddings_checkpoint.json"
+          if [ -n "${{ inputs.start_after_id }}" ]; then
+            ARGS="$ARGS --start-after-id ${{ inputs.start_after_id }}"
+          fi
+          python scripts/generar_embeddings.py $ARGS
