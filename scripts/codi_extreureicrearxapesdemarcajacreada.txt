@@ -210,7 +210,6 @@ INSERT INTO public.xapes (
     estat_revisio,
     imatge_url,
     url_externa,
-    notes,
     created_at,
     updated_at
 )
@@ -222,7 +221,6 @@ SELECT
     'verificada',
     v.imatge_url,
     v.url_externa,
-    NULL,
     NOW(),
     NOW()
 FROM public.marques m
