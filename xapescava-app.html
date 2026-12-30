@@ -343,6 +343,47 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .vis-crop-ring{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 0 999px rgba(0,0,0,.52);border-radius:14px}
 .vis-crop-ring::after{content:"";position:absolute;left:50%;top:50%;width:82%;height:82%;transform:translate(-50%,-50%);border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.4)}
 .vis-crop-controls{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;font-size:.9rem}
+
+/* Estadístiques */
+.stats-pagina{display:flex;flex-direction:column;gap:1.15rem}
+.stats-capcalera p{margin:.2rem 0;color:var(--muted)}
+.stats-seccio{margin-top:0}
+.stats-seccio>h2{font-size:1.3rem;margin:.15rem 0 .25rem;letter-spacing:-.02em}
+.stats-seccio>p{margin:.1rem 0 .9rem;color:var(--muted);font-size:.9rem}
+.stats-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.75rem;margin:.8rem 0}
+.stats-kpi{background:var(--card);border:1px solid var(--border);border-radius:13px;padding:1rem;min-width:0}
+.stats-kpi .kpi-label{font-size:.82rem;color:var(--muted);display:block}
+.stats-kpi strong{display:block;font-size:1.65rem;line-height:1.25;margin-top:.25rem;font-variant-numeric:tabular-nums}
+.stats-panell{background:var(--card);border:1px solid var(--border);border-radius:13px;padding:1rem;min-width:0}
+.stats-panell h3{margin:.05rem 0 .8rem;font-size:1rem}
+.stats-grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}
+.stats-barres{display:flex;flex-direction:column;gap:.7rem}
+.stats-barra-cap{display:flex;justify-content:space-between;gap:.6rem;font-size:.86rem;margin-bottom:.25rem}
+.stats-barra-fons{height:9px;border-radius:20px;background:var(--bg);overflow:hidden}
+.stats-barra-valor{height:100%;border-radius:20px}
+.stats-ranquing{display:flex;flex-direction:column;gap:.1rem;margin:0;padding:0;list-style:none}
+.stats-ranquing li{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:.55rem;align-items:center;padding:.55rem 0;border-bottom:1px solid var(--border);font-size:.88rem}
+.stats-ranquing li:last-child{border-bottom:0}
+.stats-ranquing .pos{color:var(--muted);font-variant-numeric:tabular-nums}
+.stats-ranquing .nom{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stats-ranquing .valor{font-weight:650;font-variant-numeric:tabular-nums}
+.stats-chart-cap{display:flex;justify-content:space-between;align-items:center;gap:.6rem;flex-wrap:wrap;margin-bottom:.5rem}
+.stats-chart-cap h3{margin:0}
+.stats-chart-cap select{border:1px solid var(--border);border-radius:7px;background:var(--card);color:var(--text);padding:.35rem .5rem;font:inherit;font-size:.82rem}
+.stats-chart{width:100%;overflow:hidden;position:relative}
+.stats-tooltip{display:none;position:absolute;z-index:5;pointer-events:none;transform:translate(-50%,-115%);padding:.45rem .65rem;border-radius:8px;background:var(--text);color:var(--card);font-size:.8rem;line-height:1.35;white-space:nowrap;box-shadow:0 3px 12px rgba(0,0,0,.18)}
+.stats-chart svg{display:block;width:100%;height:auto;min-height:170px}
+.stats-chart text{font-family:inherit;fill:var(--muted);font-size:11px}
+.stats-chart .gridline{stroke:var(--border);stroke-width:1;stroke-dasharray:3 4}
+.stats-chart .line{fill:none;stroke:var(--accent);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.stats-chart .area{fill:var(--accent);opacity:.09}
+.stats-chart .dot{fill:var(--accent);stroke:var(--card);stroke-width:2;cursor:crosshair}.stats-chart .dot:hover,.stats-chart .dot:focus{r:6;stroke:var(--text);stroke-width:2}
+.stats-nota{font-size:.78rem;color:var(--muted);margin:.5rem 0 0;line-height:1.45}
+.stats-buit{border:1px dashed var(--border);border-radius:9px;padding:1rem;color:var(--muted);font-size:.86rem;text-align:center}
+.stats-personal-cta{text-align:center;padding:1.5rem}
+@media(max-width:850px){.stats-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.stats-grid-2{grid-template-columns:1fr}.stats-kpi{padding:.8rem}.stats-kpi strong{font-size:1.45rem}.stats-panell{padding:.85rem}}
+
 </style>
 </head>
 <body>
@@ -1984,27 +2025,205 @@ async function desarEdicioXapa(id){
   if (!error) window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-async function mostrarEstadistiques(){
-  const main = document.getElementById("main");
-  main.innerHTML = '<p class="buit">Carregant estadístiques...</p>';
-  const [{ count: nXapes }, { count: nMarques }, { count: nUsuaris }, { count: nTinc }] = await Promise.all([
-    sb.from("xapes").select("*", { count: "exact", head: true }),
-    sb.from("marques").select("*", { count: "exact", head: true }),
-    sb.from("perfils").select("*", { count: "exact", head: true }),
-    sb.from("usuari_xapes").select("*", { count: "exact", head: true }).in("estat", ["tinc", "repetida"])
-  ]);
-  main.innerHTML = `
-    <div class="detall">
-      <h2>Estadístiques</h2>
-      <div class="perfil-stats">
-        <div class="stat-link">Plaques al catàleg: <strong>${nXapes ?? 0}</strong></div>
-        <div class="stat-link">Marques: <strong>${nMarques ?? 0}</strong></div>
-        <div class="stat-link">Usuaris registrats: <strong>${nUsuaris ?? 0}</strong></div>
-        <div class="stat-link">Plaques marcades com a "tinc" (entre tothom): <strong>${nTinc ?? 0}</strong></div>
-      </div>
-    </div>`;
+const STATS_DATE_KEYS = ["data_entrada", "created_at", "createdAt", "data_creacio", "data_alta", "created_on", "inserted_at", "data_incorporacio", "data_registre"];
+
+function statsData(row){
+  if (!row) return null;
+  for (const k of STATS_DATE_KEYS){
+    if (row[k]){
+      const d = new Date(row[k]);
+      if (!Number.isNaN(d.getTime())) return d;
+    }
+  }
+  return null;
 }
 
+async function statsObtenirTots(queryFactory){
+  const resultat = [];
+  const mida = 1000;
+  for (let inici = 0; ; inici += mida){
+    const { data, error } = await queryFactory().range(inici, inici + mida - 1);
+    if (error) return { data: resultat, error };
+    const lot = data || [];
+    resultat.push(...lot);
+    if (lot.length < mida) break;
+  }
+  return { data: resultat, error: null };
+}
+
+function statsFormat(n){ return Number(n || 0).toLocaleString("ca-ES"); }
+function statsEsc(s){ return String(s ?? "—").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+function statsLlistaRanquing(items, etiqueta){
+  if (!items.length) return '<div class="stats-buit">Encara no hi ha dades suficients.</div>';
+  return `<ol class="stats-ranquing">${items.slice(0,10).map((x,i)=>`<li><span class="pos">${i+1}.</span><span class="nom" title="${statsEsc(x.nom)}">${statsEsc(x.nom)}</span><span class="valor">${statsFormat(x.valor)} ${etiqueta}</span></li>`).join("")}</ol>`;
+}
+
+function statsRenderBarres(items, color, etiqueta){
+  if (!items.length) return '<div class="stats-buit">Encara no hi ha dades suficients.</div>';
+  const max = Math.max(1, ...items.map(x=>x.valor));
+  return `<div class="stats-barres">${items.slice(0,6).map(x=>`<div><div class="stats-barra-cap"><span>${statsEsc(x.nom)}</span><strong>${statsFormat(x.valor)}</strong></div><div class="stats-barra-fons"><div class="stats-barra-valor" style="width:${Math.max(1,x.valor/max*100)}%;background:${color}"></div></div></div>`).join("")}</div>`;
+}
+
+function statsRenderEstats(items){
+  const positius=items.filter(x=>x.valor>0);
+  if(!positius.length) return '<div class="stats-buit">Encara no hi ha dades de col·leccions.</div>';
+  const max=Math.max(1,...positius.map(x=>x.valor));
+  return `<div class="stats-barres">${positius.map(x=>`<div><div class="stats-barra-cap"><span>${statsEsc(x.nom)}</span><strong>${statsFormat(x.valor)}</strong></div><div class="stats-barra-fons"><div class="stats-barra-valor" style="width:${Math.max(1,x.valor/max*100)}%;background:${x.color}"></div></div></div>`).join("")}</div>`;
+}
+
+function statsPuntsEvolucio(rows, period){
+  const ara = new Date();
+  const datesValidas=rows.filter(r=>r.data && r.data <= ara).map(r=>r.data).sort((a,b)=>a-b);
+  if (!datesValidas.length) return { punts:[], totalAmbData:0 };
+  const inici = new Date(ara);
+  if (period === "30") inici.setDate(inici.getDate()-29);
+  else if (period === "180") inici.setDate(inici.getDate()-179);
+  else if (period === "365") inici.setDate(inici.getDate()-364);
+  else inici.setTime(datesValidas[0].getTime());
+  const dia = period === "30";
+  const clau = d => dia ? `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}` : `${d.getFullYear()}-${d.getMonth()}`;
+  const filtrades = rows.filter(r=>r.data && r.data <= ara && r.data >= inici).sort((a,b)=>a.data-b.data);
+  const grup = new Map();
+  filtrades.forEach(r=>{const k=clau(r.data);grup.set(k,(grup.get(k)||0)+1);});
+  const primer = new Date(inici);
+  if (!dia) primer.setDate(1);
+  const cursor = new Date(primer);
+  let acumulat=rows.filter(r=>r.data && r.data < primer).length;
+  const punts=[];
+  const final = new Date(ara);
+  while(cursor <= final){
+    const k=clau(cursor); acumulat += grup.get(k)||0;
+    punts.push({data:new Date(cursor),valor:acumulat});
+    if(dia) cursor.setDate(cursor.getDate()+1); else cursor.setMonth(cursor.getMonth()+1);
+  }
+  return {punts,totalAmbData:rows.filter(r=>r.data).length};
+}
+
+function statsDibuixarGraf(id, rows, period, colorLabel){
+  const node=document.getElementById(id); if(!node) return;
+  const {punts,totalAmbData}=statsPuntsEvolucio(rows,period);
+  if(!punts.length){node.innerHTML='<div class="stats-buit">No hi ha dates històriques disponibles per dibuixar aquesta evolució.</div>';return;}
+  const W=760,H=235,L=48,R=16,T=14,B=35, iw=W-L-R, ih=H-T-B;
+  const max=Math.max(1,...punts.map(p=>p.valor));
+  const x=i=>L+(punts.length===1?iw/2:i/(punts.length-1)*iw);
+  const y=v=>T+ih-(v/max)*ih;
+  const path=punts.map((p,i)=>(i?'L':'M')+x(i).toFixed(1)+','+y(p.valor).toFixed(1)).join(' ');
+  const area=`${path} L${x(punts.length-1).toFixed(1)},${(T+ih).toFixed(1)} L${x(0).toFixed(1)},${(T+ih).toFixed(1)} Z`;
+  const ticks=[0,.25,.5,.75,1].map(f=>{const val=Math.round(max*f);const yy=y(val);return `<line class="gridline" x1="${L}" y1="${yy}" x2="${W-R}" y2="${yy}"/><text x="${L-8}" y="${yy+4}" text-anchor="end">${statsFormat(val)}</text>`}).join('');
+  const labels=[0,Math.floor((punts.length-1)/2),punts.length-1].filter((v,i,a)=>a.indexOf(v)===i).map(i=>`<text x="${x(i)}" y="${H-9}" text-anchor="${i===0?'start':i===punts.length-1?'end':'middle'}">${punts[i].data.toLocaleDateString('ca-ES',{month:'short',year:period==='30'?undefined:'2-digit',day:period==='30'?'numeric':undefined})}</text>`).join('');
+  // El punt visible és fàcil d'encertar i el tooltip propi apareix immediatament (sense el retard del title del navegador).
+  const puntsSvg=punts.map((p,i)=>`<circle class="dot stats-dot-interactiu" cx="${x(i)}" cy="${y(p.valor)}" r="6" tabindex="0" role="img" aria-label="${p.data.toLocaleDateString('ca-ES')}: ${statsFormat(p.valor)} ${statsEsc(colorLabel)}" data-x="${x(i)}" data-y="${y(p.valor)}" data-date="${p.data.toLocaleDateString('ca-ES',{day:'numeric',month:'long',year:'numeric'})}" data-value="${statsFormat(p.valor)}"/>`).join('');
+  const darrer=punts[punts.length-1].valor;
+  node.innerHTML=`<div class="stats-chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolució acumulada: ${statsFormat(darrer)} registres"><g>${ticks}</g><path class="area" d="${area}"/><path class="line" d="${path}"/>${puntsSvg}${labels}</svg><div class="stats-tooltip" role="status"></div></div><p class="stats-nota">${statsFormat(totalAmbData)} registres amb data. ${rows.length>totalAmbData?`${statsFormat(rows.length-totalAmbData)} sense data històrica.`:""}</p>`;
+  const chart=node.querySelector('.stats-chart'), svg=chart.querySelector('svg'), tooltip=chart.querySelector('.stats-tooltip');
+  const mostrar=(dot)=>{
+    const rect=svg.getBoundingClientRect(), box=chart.getBoundingClientRect();
+    const px=Number(dot.dataset.x)/W*rect.width + rect.left-box.left;
+    const py=Number(dot.dataset.y)/H*rect.height + rect.top-box.top;
+    tooltip.innerHTML=`<strong>${dot.dataset.value} ${statsEsc(colorLabel)}</strong><br>${statsEsc(dot.dataset.date)}`;
+    tooltip.style.left=`${Math.max(58,Math.min(box.width-58,px))}px`;
+    tooltip.style.top=`${Math.max(42,py)}px`;
+    tooltip.style.display='block';
+  };
+  chart.querySelectorAll('.stats-dot-interactiu').forEach(dot=>{
+    dot.addEventListener('pointerenter',()=>mostrar(dot));
+    dot.addEventListener('focus',()=>mostrar(dot));
+    dot.addEventListener('pointerleave',()=>{tooltip.style.display='none';});
+    dot.addEventListener('blur',()=>{tooltip.style.display='none';});
+  });
+}
+function actualitzarGraficEvolucio(tipus, period){
+  const dades=tipus==="global"?window._statsHistorialGlobal:window._statsHistorialPersonal;
+  if(dades) statsDibuixarGraf(tipus==="global"?"stats-grafic-global":"stats-grafic-personal",dades,period,tipus==="global"?"plaques":"plaques úniques");
+}
+
+async function mostrarEstadistiques(){
+  const main=document.getElementById("main");
+  main.innerHTML='<p class="buit">Carregant estadístiques...</p>';
+  // Primer només demanem comptadors petits: no descarreguem el catàleg per poder mostrar la pàgina.
+  const [{count:nXapes,error:eXapes},{count:nMarques,error:eMarques},{count:nUsuaris,error:ePerfils}]=await Promise.all([
+    sb.from("xapes").select("id",{count:"exact",head:true}),
+    sb.from("marques").select("id",{count:"exact",head:true}),
+    sb.from("perfils").select("id",{count:"exact",head:true})
+  ]);
+  if(eXapes||eMarques||ePerfils){
+    main.innerHTML=`<div class="stats-pagina"><h2>Estadístiques</h2><div class="stats-buit">No s'han pogut carregar les estadístiques globals: ${statsEsc((eXapes||eMarques||ePerfils).message)}</div></div>`;
+    return;
+  }
+  window._statsHistorialGlobal=[];
+  window._statsHistorialPersonal=[];
+  const personalHTML=usuariActual
+    ? `<section class="detall stats-seccio" id="stats-personals"><h2>Les meves estadístiques</h2><p>Carregant les dades de la teva col·lecció...</p><div class="stats-kpis"><div class="stats-kpi"><span class="kpi-label">Plaques que tinc</span><strong>—</strong></div><div class="stats-kpi"><span class="kpi-label">D'aquestes, repetides</span><strong>—</strong></div><div class="stats-kpi"><span class="kpi-label">Plaques que busco</span><strong>—</strong></div><div class="stats-kpi"><span class="kpi-label">Catàleg completat</span><strong>—</strong></div></div></section>`
+    : `<section class="detall stats-seccio stats-personal-cta"><h2>Les meves estadístiques</h2><p>Inicia sessió per consultar les dades de la teva col·lecció.</p><button class="btn-primari" style="max-width:220px" onclick="mostrarLogin()">Iniciar sessió</button></section>`;
+  main.innerHTML=`<div class="stats-pagina">
+    <div class="stats-capcalera"><h2>Estadístiques</h2><p>Les dades principals del catàleg i de la teva col·lecció.</p></div>
+    <section class="detall stats-seccio"><h2>Estadístiques globals</h2>
+      <div class="stats-kpis">
+        <div class="stats-kpi"><span class="kpi-label">Plaques al catàleg</span><strong>${statsFormat(nXapes)}</strong></div>
+        <div class="stats-kpi"><span class="kpi-label">Marques</span><strong>${statsFormat(nMarques)}</strong></div>
+        <div class="stats-kpi"><span class="kpi-label">Usuaris registrats</span><strong>${statsFormat(nUsuaris)}</strong></div>
+      </div>
+      <div class="stats-panell"><div class="stats-chart-cap"><h3>Evolució del catàleg</h3><select onchange="actualitzarGraficEvolucio('global',this.value)"><option value="all">Tot l'històric</option><option value="365">Últim any</option><option value="180">Últims 6 mesos</option><option value="30">Últims 30 dies</option></select></div><div id="stats-grafic-global"><div class="stats-buit">Carregant l'evolució del catàleg...</div></div><p class="stats-nota">Nombre acumulat de plaques incorporades al catàleg.</p></div>
+    </section>${personalHTML}</div>`;
+
+  // El gràfic global es carrega després de pintar les estadístiques principals.
+  requestAnimationFrame(async()=>{
+    const histRes=await statsObtenirTots(()=>sb.from("xapes").select("created_at").not("created_at","is",null).order("created_at"));
+    if(!histRes.error){
+      const hist=(histRes.data||[]).map(r=>({data:statsData(r)})).filter(r=>r.data);
+      window._statsHistorialGlobal=hist;
+      statsDibuixarGraf("stats-grafic-global",hist,"all","plaques");
+    }else{
+      const el=document.getElementById('stats-grafic-global');
+      if(el) el.innerHTML='<div class="stats-buit">No s’ha pogut carregar l’historial del catàleg.</div>';
+    }
+  });
+
+  // La col·lecció es consulta directament a usuari_xapes i només amb els camps necessaris.
+  // Això evita carregar la vista completa del catàleg i evita la consulta addicional a usuari_xapes per l'historial.
+  if(usuariActual){
+    const uid=usuariActual.id;
+    const [tincRes,repsRes,busquesRes]=await Promise.all([
+      sb.from("usuari_xapes").select("xapa_id",{count:"exact",head:true}).eq("usuari_id",uid).gt("unitats",0),
+      sb.from("usuari_xapes").select("xapa_id",{count:"exact",head:true}).eq("usuari_id",uid).gte("unitats",2),
+      sb.from("usuari_xapes").select("xapa_id",{count:"exact",head:true}).eq("usuari_id",uid).eq("interes","busco")
+    ]);
+    const section=document.getElementById('stats-personals');
+    if(!section) return;
+    const errorPersonal=tincRes.error||repsRes.error||busquesRes.error;
+    if(errorPersonal){
+      section.innerHTML=`<h2>Les meves estadístiques</h2><div class="stats-buit">No s'han pogut carregar les dades de la teva col·lecció: ${statsEsc(errorPersonal.message)}</div>`;
+      return;
+    }
+    const nTinc=tincRes.count||0, nReps=repsRes.count||0, nBusques=busquesRes.count||0;
+    const totalCatalog=Number(nXapes)||0;
+    const percent=totalCatalog?Math.min(100,nTinc/totalCatalog*100):0;
+    section.innerHTML=`<h2>Les meves estadístiques</h2><p>Un resum senzill de la teva col·lecció.</p>
+      <div class="stats-kpis">
+        <div class="stats-kpi"><span class="kpi-label">Plaques que tinc</span><strong>${statsFormat(nTinc)}</strong></div>
+        <div class="stats-kpi"><span class="kpi-label">D'aquestes, repetides</span><strong>${statsFormat(nReps)}</strong></div>
+        <div class="stats-kpi"><span class="kpi-label">Plaques que busco</span><strong>${statsFormat(nBusques)}</strong></div>
+        <div class="stats-kpi"><span class="kpi-label">Catàleg completat</span><strong>${percent.toLocaleString("ca-ES",{maximumFractionDigits:1})}%</strong></div>
+      </div>
+      <div class="stats-panell"><div class="stats-barra-cap"><strong>Progrés de la col·lecció</strong><strong>${percent.toLocaleString("ca-ES",{maximumFractionDigits:1})}%</strong></div><div class="stats-barra-fons" style="height:12px"><div class="stats-barra-valor" style="width:${percent}%;height:12px;background:var(--tinc)"></div></div><p class="stats-nota">${statsFormat(nTinc)} plaques diferents de ${statsFormat(totalCatalog)}. Les repetides ja estan incloses en el total de plaques que tens.</p></div>
+      <div class="stats-panell" style="margin-top:.8rem"><div class="stats-chart-cap"><h3>Evolució de la meva col·lecció</h3><select onchange="actualitzarGraficEvolucio('personal',this.value)"><option value="all">Tot l’històric</option><option value="365">Últim any</option><option value="180">Últims 6 mesos</option><option value="30">Últims 30 dies</option></select></div><div id="stats-grafic-personal"><div class="stats-buit">Carregant l’evolució de la teva col·lecció...</div></div><p class="stats-nota">Nombre acumulat de plaques úniques incorporades a la col·lecció, segons la data d’entrada.</p></div>`;
+    // La taula usuari_xapes sí que conserva la data d'entrada de cada placa.
+    // Es consulta després de mostrar els KPI per no alentir l'aparició del resum personal.
+    requestAnimationFrame(async()=>{
+      const histPersonalRes=await statsObtenirTots(()=>sb.from("usuari_xapes").select("xapa_id,data_entrada").eq("usuari_id",uid).gt("unitats",0).not("data_entrada","is",null).order("data_entrada"));
+      const chartNode=document.getElementById("stats-grafic-personal");
+      if(!chartNode) return;
+      if(histPersonalRes.error){
+        chartNode.innerHTML=`<div class="stats-buit">No s'ha pogut carregar l'historial de la col·lecció: ${statsEsc(histPersonalRes.error.message)}</div>`;
+        return;
+      }
+      const histPersonal=(histPersonalRes.data||[]).map(r=>({data:statsData(r)})).filter(r=>r.data);
+      window._statsHistorialPersonal=histPersonal;
+      statsDibuixarGraf("stats-grafic-personal",histPersonal,"all","plaques úniques");
+    });
+  }
+}
 let _marquesCategoriaActual = { categoriaId: null, grups: [], lletra: "" };
 
 async function mostrarMarquesCategoria(categoriaId){
