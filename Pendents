@@ -6,4 +6,7 @@
 -Desplegable "Marques" no funciona des de vista mòvil.
 -Quan carrego "Marques" tarda moltíssim a carregar.
 -Desplegables barra superior no funcionen en versió mobil.
--Unificar descripció i notes.
+-Unificar descripció i notes (al HTML).
+-La navegació quan vols obrir vàries pestanyes costa:
+-- Quan entro a una marca i després selecciono una xapa, si li dono a tornar enrere m'agradaria que em tornés a la marca.
+-- Quan des del catàleg vull seleccionar una xapa nova, no la puc obrair en una nove pestanya. Per tant quan premo la xapa perdo la posició del catàég on estava.
